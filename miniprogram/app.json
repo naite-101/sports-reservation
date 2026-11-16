@@ -13,6 +13,7 @@
     "pages/admin/checkin/checkin",
     "pages/admin/blacklist/blacklist",
     "pages/admin/venue-manage/venue-manage",
+    "pages/admin/venue-manage-detail/venue-manage-detail",
     "pages/admin/notice-mgr/notice-mgr",
     "pages/admin/checkin-records/checkin-records",
     "pages/admin/venue-close/venue-close",
@@ -20,6 +21,7 @@
     "pages/admin/hr/hr",
     "pages/admin/banner/banner",
     "pages/about/about",
+    "pages/support/support",
     "pages/feedback/feedback",
     "pages/developer/developer"
   ],

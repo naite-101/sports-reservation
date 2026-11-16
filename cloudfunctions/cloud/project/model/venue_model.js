@@ -15,6 +15,10 @@ VenueModel.DB_STRUCTURE = {
   court_no: 'number',
   closed: 'bool',
   closed_until: 'number',
+  closed_dates: 'array', // 日期维度永久闭馆：['2026-11-14']，仅锁定列出的日期
+  // 定时时段闭馆：仅锁定某一天的某个时间段，到期由定时任务自动解除
+  // [{ date:'2026-11-16', start_min:780, end_min:900, end_time:1763... , create_time:... }]
+  closed_ranges: 'array',
   update_time: 'number',
 };
 

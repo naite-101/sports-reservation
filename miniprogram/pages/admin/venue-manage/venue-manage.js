@@ -1,25 +1,93 @@
 /**
- * 场地管理（管理后台）
+ * 场地管理（管理后台）—— 场位看板
  * 入口：我的 → 管理后台 → 场地管理（所有管理员默认可见，普通用户无入口）
  *
- * 功能：后台签到 / 拉黑签到用户 / 查看签到人员信息 / 附属人员补录 / 列表区分人员来源
+ * 交互：选日期 → 选场馆 → 选场次 → 展示该场馆全部场位
+ *     未预约灰色、已预约/已签到蓝色、到点未签到加红色叹号；点击已预约场位进详情
  * 说明：本页为增量新增页面，原有扫码签到、黑名单管理、签到记录等页面保持不动。
  */
 const request = require('../../../utils/request.js');
 const util = require('../../../utils/util.js');
 
 const VENUE_TABS = [
-  { key: '', name: '全部' },
   { key: 'badminton', name: '羽毛球' },
   { key: 'pingpong', name: '乒乓球' },
   { key: 'gym', name: '健身房' },
 ];
 
-const EMPTY_STATS = { main: 0, onsite: 0, admin: 0, total: 0 };
+const TYPE_ICON = {
+  badminton: '/images/icons/badminton.png',
+  pingpong: '/images/icons/pingpong.png',
+  gym: '/images/icons/gym.svg',
+};
 
-function activeTypeName(key) {
-  const hit = VENUE_TABS.filter((t) => t.key === key)[0];
-  return hit && key ? hit.name : '全部场馆';
+const EMPTY_SUMMARY = { total: 0, free: 0, booked: 0, remind: 0, closed: 0 };
+
+/** 预约开放时刻兜底（与 config.DEFAULT_OPEN_TIME 一致：21:00），实际以 config/open_time 配置为准 */
+const DEFAULT_OPEN_MIN = 21 * 60;
+
+const WEEK_CN = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+/** 星期几，用于日期块标签（周末场次与工作日不同，需要能一眼看出） */
+function weekLabelOf(date) {
+  const p = String(date || '').split('-').map(Number);
+  if (!p[0] || !p[1] || !p[2]) return '';
+  return WEEK_CN[new Date(p[0], p[1] - 1, p[2]).getDay()] || '';
+}
+
+/**
+ * 业务日：过了开放时刻（默认 21:00）就把次日当作「今天」
+ * 例：14 号 20:00 → 14 号；14 号 21:30 → 15 号
+ * @param {number} nowTs  当前毫秒时间戳
+ * @param {number} openMin 开放时刻（分钟数，默认 21:00 = 1260）
+ */
+function businessDayOf(nowTs, openMin) {
+  const open = Number.isFinite(openMin) ? openMin : DEFAULT_OPEN_MIN;
+  const d = new Date(Number(nowTs) || Date.now());
+  const nowMin = d.getHours() * 60 + d.getMinutes();
+  const date = util.formatDate(d);
+  return nowMin >= open ? util.addDays(date, 1) : date;
+}
+
+/**
+ * 日期切换块：以业务日为锚点，取其滚动三天窗口
+ *   未到 21:00 → [前天, 昨天, 今天]
+ *   已过 21:00 → [昨天, 今天, 明天]
+ * 只显示具体日期（11-14 周六），不显示「今天/明天」等相对说法。
+ * 用可点区块替代原生日期滚轮——三天范围内滚轮每列只有 1~3 个可选值，几乎划不动。
+ */
+function buildDateTabs(anchor) {
+  const start = util.addDays(anchor, -2);
+  const tabs = [];
+  for (let i = 0; i < 3; i++) {
+    const d = util.addDays(start, i);
+    tabs.push({ value: d, label: (d.slice(5) + ' ' + weekLabelOf(d)).trim() });
+  }
+  return tabs;
+}
+
+/** 首帧锚点：模块加载时的业务日，仅用于 data 初值；onLoad 后会按真实时刻与配置重算 */
+const BOOT_ANCHOR = businessDayOf(Date.now(), DEFAULT_OPEN_MIN);
+
+/** 该日期适用的场次（工作日 / 周末） */
+function slotsOfDate(allSlots, date) {
+  const p = String(date || '').split('-').map(Number);
+  const day = new Date(p[0], p[1] - 1, p[2]).getDay();
+  const dayType = day === 0 || day === 6 ? 'weekend' : 'weekday';
+  return (allSlots || []).filter((s) => s.day_type === 'all' || s.day_type === dayType);
+}
+
+/** 默认场次：今天优先当前进行中/最近的场次，其它日期取第一场 */
+function defaultSlotKey(slots, date) {
+  if (!slots.length) return '';
+  if (date !== util.today()) return slots[0].slot_key;
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const current = slots.filter((s) => nowMin >= s.start_min - 15 && nowMin <= s.end_min)[0];
+  if (current) return current.slot_key;
+  const next = slots.filter((s) => s.start_min - 15 > nowMin)[0];
+  if (next) return next.slot_key;
+  return slots[slots.length - 1].slot_key;
 }
 
 function confirmModal(title, content) {
@@ -42,14 +110,22 @@ Page({
     loaded: false,
     loading: false,
 
-    date: util.today(),
-    maxDate: util.today(),
-    types: VENUE_TABS,
-    activeType: '',
-    activeTypeName: '全部场馆',
+    // 首帧兜底：按业务日预生成三天，避免权限校验期间日期栏空白
+    date: BOOT_ANCHOR,
+    minDate: util.addDays(BOOT_ANCHOR, -2),
+    maxDate: BOOT_ANCHOR,
+    dateTabs: buildDateTabs(BOOT_ANCHOR),
 
-    list: [],
-    stats: EMPTY_STATS,
+    types: VENUE_TABS,
+    activeType: 'badminton',
+    typeIcon: TYPE_ICON.badminton,
+
+    slots: [],
+    activeSlot: '',
+    slotIntoView: '',
+
+    courts: [],
+    summary: EMPTY_SUMMARY,
 
     // 后台签到抽屉
     showCheckin: false,
@@ -57,15 +133,13 @@ Page({
     pendingKeyword: '',
     pendingCount: 0,
     pendingLoading: false,
+  },
 
-    // 附属人员扫码补录（无输入弹窗）
-    scanning: false,
-
-    // 拉黑弹窗
-    showBlock: false,
-    blockTarget: null,
-    blockForm: { duration_days: 7, reason: '现场违规' },
-    blocking: false,
+  onLoad() {
+    this.allSlots = [];
+    this.openMin = DEFAULT_OPEN_MIN;
+    // 首次进入按开放时刻决定默认日期；之后从详情页返回保持管理员已选日期
+    this.bootstrapped = false;
   },
 
   onShow() {
@@ -77,7 +151,11 @@ Page({
       wx.stopPullDownRefresh();
       return;
     }
-    this.load().then(() => wx.stopPullDownRefresh());
+    // 页面长时间停留可能跨过开放时刻 / 跨天，下拉时同步刷新可选日期范围
+    const before = this.data.date;
+    this.refreshDateRange(false);
+    const step = this.data.date === before ? Promise.resolve() : this.loadSlots();
+    step.then(() => this.loadBoard()).then(() => wx.stopPullDownRefresh());
   },
 
   /* ---------------- 初始化与权限 ---------------- */
@@ -108,59 +186,188 @@ Page({
     }
 
     this.setData({ ready: true });
-    this.load();
+    await this.ensureConfig();
+    this.refreshDateRange(!this.bootstrapped);
+    this.bootstrapped = true;
+    await this.loadSlots();
+    this.loadBoard();
   },
 
-  /* ---------------- 签到人员列表 ---------------- */
+  /* ---------------- 日期范围（滚动三天窗口） ---------------- */
 
-  async load() {
+  /** 配置只拉一次：场次列表 + 预约开放时刻（默认 21:00） */
+  async ensureConfig() {
+    if (this.allSlots && this.allSlots.length) return;
+    try {
+      const cfg = await request.call('config/get', {}, { silent: true });
+      this.allSlots = (cfg && cfg.slots) || [];
+      const t = (cfg && cfg.open_time) || {};
+      const h = Number(t.hour);
+      const m = Number(t.minute);
+      this.openMin = Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : DEFAULT_OPEN_MIN;
+    } catch (e) {
+      this.allSlots = [];
+      this.openMin = DEFAULT_OPEN_MIN;
+    }
+  },
+
+  /** 当前业务日：过了开放时刻（默认 21:00）即视为次日 */
+  businessDay() {
+    return businessDayOf(Date.now(), this.openMin);
+  },
+
+  /**
+   * 刷新可选日期范围（滚动三天，以业务日为锚点）
+   *   未到 21:00 → 业务日 = 当天，窗口为 [D-2, D-1, D]
+   *   已过 21:00 → 业务日 = 次日，窗口为 [D, D+1, D+2]
+   * 日期块只显示具体日期（如 11-14 周六）。
+   * 首次进入默认落在窗口最后一天（即业务日），之后保持管理员已选日期。
+   * @param {boolean} first 是否首次进入
+   */
+  refreshDateRange(first) {
+    const anchor = this.businessDay();
+    const minDate = util.addDays(anchor, -2);
+    const maxDate = anchor;
+
+    let date = first ? anchor : this.data.date || anchor;
+    if (date < minDate) date = minDate;
+    if (date > maxDate) date = maxDate;
+
+    this.setData({
+      minDate: minDate,
+      maxDate: maxDate,
+      date: date,
+      dateTabs: buildDateTabs(anchor),
+    });
+  },
+
+  /* ---------------- 场次 ---------------- */
+
+  async loadSlots() {
+    await this.ensureConfig();
+    const slots = slotsOfDate(this.allSlots, this.data.date);
+    let activeSlot = this.data.activeSlot;
+    if (!activeSlot || !slots.some((s) => s.slot_key === activeSlot)) {
+      activeSlot = defaultSlotKey(slots, this.data.date);
+    }
+    this.setData({
+      slots: slots,
+      activeSlot: activeSlot,
+      slotIntoView: activeSlot ? 'slot_' + activeSlot : '',
+    });
+  },
+
+  /* ---------------- 场位看板 ---------------- */
+
+  async loadBoard() {
     if (this.data.role < 2) return;
+    if (!this.data.activeSlot) {
+      this.setData({ courts: [], summary: EMPTY_SUMMARY, loaded: true });
+      return;
+    }
+
     this.setData({ loading: true });
     try {
       const res = await request.call(
-        'venue_manage/checkin_list',
-        { date: this.data.date, venue_type: this.data.activeType },
+        'venue_manage/court_board',
+        {
+          date: this.data.date,
+          venue_type: this.data.activeType,
+          slot_key: this.data.activeSlot,
+        },
         { silent: true }
       );
-      const list = (res && res.list ? res.list : []).map((it) =>
-        Object.assign({}, it, {
-          companions: (it.companions || []).map((c) =>
-            Object.assign({}, c, {
-              sourceClass: c.source === 'admin' ? 'pill--admin' : 'pill--onsite',
-            })
-          ),
-        })
+      const courts = ((res && res.courts) || []).map((c) =>
+        Object.assign({}, c, { icon: TYPE_ICON[c.venue_type] || TYPE_ICON.badminton })
       );
       this.setData({
-        list: list,
-        stats: (res && res.stats) || EMPTY_STATS,
+        courts: courts,
+        summary: (res && res.summary) || EMPTY_SUMMARY,
         loading: false,
         loaded: true,
       });
     } catch (e) {
-      this.setData({ list: [], stats: EMPTY_STATS, loading: false, loaded: true });
+      this.setData({ courts: [], summary: EMPTY_SUMMARY, loading: false, loaded: true });
       wx.showToast({ title: (e && e.msg) || '加载失败，请重试', icon: 'none' });
     }
   },
 
-  onDateChange(e) {
-    const date = e.detail.value;
-    this.setData({ date: date, loaded: false });
-    this.load();
+  /** 点击日期块切换（替代原生日历滚轮，三天范围内滚动区域过窄） */
+  async onDateTap(e) {
+    const date = e.currentTarget.dataset.date;
+    if (!date || date === this.data.date) return;
+    // 兜底拦截越界日期，避免脏值查询
+    if (date < this.data.minDate || date > this.data.maxDate) {
+      wx.showToast({ title: '仅支持查看最近三天', icon: 'none' });
+      return;
+    }
+    this.setData({
+      date: date,
+      activeSlot: '',
+      loaded: false,
+    });
+    await this.loadSlots();
+    this.loadBoard();
   },
 
   onTypeTap(e) {
     const key = e.currentTarget.dataset.key || '';
-    this.setData({ activeType: key, activeTypeName: activeTypeName(key), loaded: false });
-    this.load();
+    if (!key || key === this.data.activeType) return;
+    this.setData({
+      activeType: key,
+      typeIcon: TYPE_ICON[key] || TYPE_ICON.badminton,
+      loaded: false,
+    });
+    this.loadBoard();
+  },
+
+  onSlotTap(e) {
+    const key = e.currentTarget.dataset.key || '';
+    if (!key || key === this.data.activeSlot) return;
+    this.setData({
+      activeSlot: key,
+      slotIntoView: 'slot_' + key,
+      loaded: false,
+    });
+    this.loadBoard();
+  },
+
+  /** 点击场位：闭馆/未预约仅提示，已预约（含闭馆期间已签到）进详情 */
+  onCourtTap(e) {
+    const ds = e.currentTarget.dataset;
+    if (ds.state === 'closed') {
+      // 应急闭馆时可能仍有已签到学生，保留详情入口
+      if (ds.id) {
+        wx.navigateTo({
+          url: '/pages/admin/venue-manage-detail/venue-manage-detail?res_id=' + ds.id,
+        });
+        return;
+      }
+      const item = (this.data.courts || []).filter((c) => c.venue_key === ds.key)[0];
+      wx.showToast({
+        title: (item && item.closed_detail) || '该场地本场次闭馆',
+        icon: 'none',
+        duration: 2500,
+      });
+      return;
+    }
+    if (ds.state === 'free' || !ds.id) {
+      wx.showToast({ title: '该场位当前场次无人预约', icon: 'none' });
+      return;
+    }
+    wx.navigateTo({
+      url: '/pages/admin/venue-manage-detail/venue-manage-detail?res_id=' + ds.id,
+    });
   },
 
   /* ---------------- 后台签到 ---------------- */
 
   openCheckin() {
-    // 后台签到只针对当日预约（签到窗口按场次当天计算）
-    if (this.data.date !== util.today()) {
-      wx.showToast({ title: '仅可对当日预约发起后台签到', icon: 'none' });
+    // 后台签到只针对当日与次日预约（管理员可于场次前一晚 21:00 起提前签到）
+    const today = util.today();
+    const date = this.data.date;
+    if (date < today || date > util.addDays(today, 1)) {
+      wx.showToast({ title: '仅可对当日或次日预约发起后台签到', icon: 'none' });
       return;
     }
     this.setData({
@@ -233,129 +440,20 @@ Page({
       wx.hideLoading();
       wx.showToast({ title: r && r.already ? '该用户已签到' : '签到成功', icon: 'success' });
       this.setData({ showCheckin: false });
-      this.load();
+      this.loadBoard();
     } catch (err) {
       wx.hideLoading();
       wx.showToast({ title: (err && err.msg) || '签到失败，请重试', icon: 'none', duration: 2500 });
     }
   },
 
-  /* ---------------- 附属人员扫码补录 ---------------- */
-
-  /**
-   * 扫对方的「个人二维码」直接补录，不需要管理员输入姓名/电话
-   * 后端校验动态码有效期与身份，重复/主签到人本人会被拦截
-   */
-  scanCompanion(e) {
-    if (this.data.scanning) return;
-    const ds = e.currentTarget.dataset;
-
-    wx.scanCode({
-      onlyFromCamera: true,
-      success: (res) => {
-        const token = res.result || '';
-        if (!token) {
-          wx.showToast({ title: '二维码内容为空', icon: 'none' });
-          return;
-        }
-        this.doCompanionScan(token, ds.id, ds.name || '');
-      },
-      fail: () => {},
-    });
-  },
-
-  async doCompanionScan(token, checkinId, mainName) {
-    this.setData({ scanning: true });
-    wx.showLoading({ title: '补录中...', mask: true });
-    try {
-      const data = await request.call(
-        'venue_manage/companion_scan',
-        { checkin_id: checkinId, token: token },
-        { silent: true }
-      );
-      wx.hideLoading();
-      const who = (data && data.name ? data.name : '该同学') +
-        (data && data.student_no ? '（' + data.student_no + '）' : '');
-      wx.showModal({
-        title: '补录成功',
-        content: who + ' 已加入' + (mainName ? '「' + mainName + '」' : '') + '的签到记录',
-        showCancel: false,
-        success: () => this.load(),
-      });
-    } catch (e) {
-      wx.hideLoading();
-      wx.showToast({ title: (e && e.msg) || '补录失败，请重试', icon: 'none', duration: 2500 });
-    } finally {
-      this.setData({ scanning: false });
-    }
-  },
-
-  async removeCompanion(e) {
-    const ds = e.currentTarget.dataset;
-    const ok = await confirmModal('删除补录', '确定删除后台补录的「' + (ds.name || '') + '」吗？');
-    if (!ok) return;
-    try {
-      await request.call('venue_manage/companion_remove', { companion_id: ds.id }, { silent: true });
-      wx.showToast({ title: '已删除', icon: 'success' });
-      this.load();
-    } catch (err) {
-      wx.showToast({ title: (err && err.msg) || '删除失败', icon: 'none' });
-    }
-  },
-
-  /* ---------------- 拉黑 ---------------- */
-
-  openBlock(e) {
-    const ds = e.currentTarget.dataset;
-    this.setData({
-      showBlock: true,
-      blockTarget: { checkin_id: ds.id, main_name: ds.name || '' },
-      blockForm: { duration_days: 7, reason: '现场违规' },
-    });
-  },
-
-  closeBlock() {
-    this.setData({ showBlock: false });
-  },
-
-  onBlockInput(e) {
-    const field = e.currentTarget.dataset.field;
-    this.setData({ ['blockForm.' + field]: e.detail.value });
-  },
-
-  pickDays(e) {
-    this.setData({ 'blockForm.duration_days': Number(e.currentTarget.dataset.days) });
-  },
-
-  async submitBlock() {
-    if (this.data.blocking) return;
-    const f = this.data.blockForm;
-    const days = Number(f.duration_days);
-    if (!(days > 0)) {
-      wx.showToast({ title: '拉黑天数需大于 0', icon: 'none' });
-      return;
-    }
-
-    this.setData({ blocking: true });
-    try {
-      await request.call(
-        'venue_manage/block_user',
-        {
-          checkin_id: this.data.blockTarget.checkin_id,
-          duration_days: days,
-          reason: String(f.reason || '').trim(),
-        },
-        { silent: true }
-      );
-      this.setData({ showBlock: false, blocking: false });
-      wx.showToast({ title: '已拉黑', icon: 'success' });
-      this.load();
-    } catch (e) {
-      this.setData({ blocking: false });
-      wx.showToast({ title: (e && e.msg) || '拉黑失败，请重试', icon: 'none', duration: 2500 });
-    }
-  },
-
   /** 阻止弹层内部点击冒泡到遮罩 */
   noop() {},
 });
+
+// 纯函数导出，供单元测试直接校验日期窗口算法（小程序运行时不使用）
+module.exports = {
+  weekLabelOf: weekLabelOf,
+  businessDayOf: businessDayOf,
+  buildDateTabs: buildDateTabs,
+};

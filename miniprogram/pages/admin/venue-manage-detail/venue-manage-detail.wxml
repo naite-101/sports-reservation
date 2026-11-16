@@ -1,0 +1,193 @@
+<view class="page-loading" wx:if="{{!ready}}">正在校验管理员权限...</view>
+<view class="page-loading" wx:if="{{ready && loading && !item}}">加载中...</view>
+<view class="page-loading" wx:if="{{ready && !loading && !item}}">预约记录不存在或已失效</view>
+
+<view class="detail-page" wx:if="{{ready && item}}">
+  <!-- 标题：姓名 + 场馆场位（对齐预约记录管理） -->
+  <view class="detail-head">
+    <view class="detail-title">{{item.main.name || '未填写姓名'}}</view>
+    <view class="detail-sub">{{item.venue_text}} · {{item.slot_text}}</view>
+  </view>
+
+  <!-- 预约者信息 -->
+  <view class="card">
+    <view class="card-head">
+      <text class="card-head-title">预约者信息</text>
+      <text class="pill {{item.departed ? 'pill--departed' : (item.checked_in ? 'pill--ok' : 'pill--pending')}}">{{item.departed ? '已退场' : (item.checked_in ? '已签到' : '待签到')}}</text>
+    </view>
+
+    <view class="info-row">
+      <text class="info-label">姓名</text>
+      <view class="info-value info-value--strong">
+        {{item.main.name || '未填写姓名'}}
+        <text class="pill pill--main">预约人</text>
+        <text class="pill pill--danger" wx:if="{{item.main.is_blacklisted}}">已拉黑</text>
+      </view>
+    </view>
+    <view class="info-row">
+      <text class="info-label">学号</text>
+      <view class="info-value">{{item.main.student_no || '未填写'}}</view>
+    </view>
+    <view class="info-row">
+      <text class="info-label">学院</text>
+      <view class="info-value">{{item.main.college || '未填写'}}</view>
+    </view>
+    <view class="info-row">
+      <text class="info-label">电话</text>
+      <view class="info-value">{{item.main.phone || '未填写'}}</view>
+    </view>
+    <view class="info-row" wx:if="{{item.main.is_blacklisted}}">
+      <text class="info-label">拉黑至</text>
+      <view class="info-value">{{item.main.black_until_text || '—'}}</view>
+    </view>
+
+    <view class="sub-head">
+      <view class="sub-title">附属人员（{{companionCount}} 人）</view>
+      <view class="mini-btn" catchtap="scanCompanion">扫码添加</view>
+    </view>
+
+    <view class="person-list" wx:if="{{item.companions.length}}">
+      <view class="person-row" wx:for="{{item.companions}}" wx:for-item="c" wx:key="id">
+        <text class="pill {{c.source === 'admin' ? 'pill--admin' : 'pill--onsite'}}">{{c.source_text}}</text>
+        <view class="person-main">
+          <view class="person-line">
+            <text class="person-name">{{c.name}}</text>
+            <text class="person-time" wx:if="{{c.add_time_text}}">{{c.add_time_text}}</text>
+          </view>
+          <view class="person-line person-line--sub" wx:if="{{c.student_no || c.phone}}">
+            <text class="person-sub" wx:if="{{c.student_no}}">{{c.student_no}}</text>
+            <text class="person-dot" wx:if="{{c.student_no && c.phone}}">·</text>
+            <text class="person-sub" wx:if="{{c.phone}}">{{c.phone}}</text>
+          </view>
+        </view>
+        <text class="person-del" wx:if="{{c.removable}}" data-id="{{c.id}}" data-name="{{c.name}}" catchtap="removeCompanion">删除</text>
+      </view>
+    </view>
+    <view class="people-empty" wx:else>暂无附属人员，可扫对方个人二维码添加</view>
+  </view>
+
+  <!-- 预约记录 -->
+  <view class="card">
+    <view class="card-head">
+      <text class="card-head-title">预约记录</text>
+    </view>
+
+    <view class="info-row">
+      <text class="info-label">预约日期</text>
+      <view class="info-value info-value--strong">{{item.date_cn}}</view>
+    </view>
+    <view class="info-row">
+      <text class="info-label">场馆名称</text>
+      <view class="info-value">{{item.venue_type_name || '—'}}</view>
+    </view>
+    <view class="info-row">
+      <text class="info-label">场位名称</text>
+      <view class="info-value">{{item.court_no ? item.court_no + ' 号场' : '—'}}</view>
+    </view>
+    <view class="info-row">
+      <text class="info-label">时间段</text>
+      <view class="info-value">{{item.slot_text}}</view>
+    </view>
+    <view class="info-row">
+      <text class="info-label">签到状态</text>
+      <view class="info-value">
+        <text class="pill {{item.departed ? 'pill--departed' : (item.checked_in ? 'pill--ok' : 'pill--pending')}}">{{item.departed ? '已退场' : (item.checked_in ? '已签到' : '未签到')}}</text>
+        <text class="pill pill--admin" wx:if="{{item.checkin_source === 'admin_portal'}}">后台签到</text>
+        <text class="pill pill--pending" wx:if="{{item.early_checkin}}">提前签到</text>
+      </view>
+    </view>
+    <view class="info-row" wx:if="{{item.checked_in}}">
+      <text class="info-label">签到时间</text>
+      <view class="info-value">{{item.date_cn}} {{item.checkin_time_text}}</view>
+    </view>
+    <view class="info-row" wx:if="{{item.checked_in}}">
+      <text class="info-label">操作管理员</text>
+      <view class="info-value">{{item.checked_by || '本人扫码签到'}}</view>
+    </view>
+    <view class="info-row" wx:if="{{item.departed}}">
+      <text class="info-label">退场时间</text>
+      <view class="info-value">{{item.date_cn}} {{item.depart_time_text}}</view>
+    </view>
+    <view class="info-row" wx:if="{{item.departed}}">
+      <text class="info-label">退场操作人</text>
+      <view class="info-value">{{item.depart_by || '管理员后台退场'}}</view>
+    </view>
+  </view>
+
+  <view class="bottom-space"></view>
+
+  <!-- 底部管理操作区 -->
+  <view class="bottom-bar">
+    <view
+      class="bottom-btn bottom-btn--blue"
+      wx:if="{{!item.checked_in}}"
+      bind:tap="doCheckin"
+    >后台签到</view>
+    <view
+      class="bottom-btn bottom-btn--blue"
+      wx:else
+      bind:tap="scanCompanion"
+    >扫码补录</view>
+
+    <view
+      class="bottom-btn bottom-btn--soft"
+      wx:if="{{item.checked_in && !item.departed}}"
+      bind:tap="openDepart"
+    >后台退场</view>
+    <view class="bottom-btn bottom-btn--disabled" wx:elif="{{item.departed}}">已退场</view>
+    <view class="bottom-btn bottom-btn--disabled" wx:else>后台退场</view>
+
+    <view
+      class="bottom-btn bottom-btn--orange"
+      wx:if="{{!item.main.is_blacklisted}}"
+      bind:tap="openBlock"
+    >拉黑用户</view>
+    <view class="bottom-btn bottom-btn--disabled" wx:else>已拉黑</view>
+  </view>
+</view>
+
+<!-- 拉黑弹窗 -->
+<view class="modal-mask" wx:if="{{showBlock}}" bindtap="closeBlock">
+  <view class="modal" catchtap="noop">
+    <view class="modal-title">拉黑用户</view>
+    <view class="modal-sub">{{item.main.name || '—'}} · 拉黑后无法签到与预约</view>
+
+    <view class="form-item">
+      <view class="form-label">拉黑天数</view>
+      <input
+        class="form-input"
+        type="number"
+        value="{{blockForm.duration_days}}"
+        data-field="duration_days"
+        bindinput="onBlockInput"
+        placeholder="默认 7 天"
+      />
+      <view class="quick-days">
+        <view class="quick-day {{blockForm.duration_days == 3 ? 'quick-day--active' : ''}}" data-days="3" bind:tap="pickDays">3 天</view>
+        <view class="quick-day {{blockForm.duration_days == 7 ? 'quick-day--active' : ''}}" data-days="7" bind:tap="pickDays">7 天</view>
+        <view class="quick-day {{blockForm.duration_days == 10 ? 'quick-day--active' : ''}}" data-days="10" bind:tap="pickDays">10 天</view>
+        <view class="quick-day {{blockForm.duration_days == 30 ? 'quick-day--active' : ''}}" data-days="30" bind:tap="pickDays">30 天</view>
+      </view>
+    </view>
+    <view class="form-item">
+      <view class="form-label">拉黑原因</view>
+      <input
+        class="form-input"
+        value="{{blockForm.reason}}"
+        data-field="reason"
+        bindinput="onBlockInput"
+        maxlength="100"
+        placeholder="如：冒名签到 / 现场冲突"
+      />
+    </view>
+
+    <view class="modal-actions">
+      <view class="modal-btn-wrap">
+        <t-button theme="default" variant="outline" block="{{true}}" bind:tap="closeBlock">取消</t-button>
+      </view>
+      <view class="modal-btn-wrap">
+        <t-button theme="danger" block="{{true}}" loading="{{blocking}}" bind:tap="submitBlock">确认拉黑</t-button>
+      </view>
+    </view>
+  </view>
+</view>

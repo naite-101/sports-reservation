@@ -41,8 +41,32 @@ function closureRecords(venue) {
 }
 
 /**
+ * 定时时段闭馆：把 venues.closed_ranges 归一化成可用记录。
+ * 只保留结构完整（日期合法、起止分钟合法且结束晚于开始）的记录，脏数据直接忽略，不阻断判定。
+ */
+function timedRanges(venue) {
+  const list = venue && Array.isArray(venue.closed_ranges) ? venue.closed_ranges : [];
+  const out = [];
+  for (let i = 0; i < list.length; i++) {
+    const r = list[i];
+    if (!r || typeof r.date !== 'string') continue;
+    const start = Number(r.start_min);
+    const end = Number(r.end_min);
+    if (!Number.isFinite(start) || !Number.isFinite(end)) continue;
+    if (start < 0 || end <= start || end > 1440) continue;
+    out.push({
+      date: r.date,
+      start_min: start,
+      end_min: end,
+      end_time: toTimestamp(r.end_time) || timeUtil.dateMinuteToTimestamp(r.date, end),
+    });
+  }
+  return out;
+}
+
+/**
  * 判定某场次是否被闭馆拦截
- * @param {object} venue 场地（closed / closed_until）
+ * @param {object} venue 场地（closed / closed_until / closed_dates / closed_ranges）
  * @param {string} date  场次日期 YYYY-MM-DD
  * @param {object} slot  场次（{ start_min, end_min }，来自 TimeSlotModel 或 parseSlotKey）
  * @param {number} now   当前毫秒时间戳
@@ -54,6 +78,37 @@ function evaluateSlot(venue, date, slot, now) {
   const endMin = Number(slot && slot.end_min) || 0;
   const slotStart = timeUtil.dateMinuteToTimestamp(date, startMin);
   const slotEnd = timeUtil.dateMinuteToTimestamp(date, endMin);
+
+  // 日期维度永久闭馆（批量闭馆写入 venues.closed_dates）：
+  // 只锁定被列出的那一天，其他日期照常开放，与场地级 closed/closed_until 互不影响。
+  const closedDates = venue && Array.isArray(venue.closed_dates) ? venue.closed_dates : [];
+  if (closedDates.indexOf(String(date)) >= 0) {
+    return { blocked: true, permanent: true, date_closed: true, until: 0, slot_start: slotStart, slot_end: slotEnd };
+  }
+
+  // 定时时段闭馆（closed_ranges）：只锁定被列出的那一天的那个时间段，
+  // 场次与闭馆时段有交集即锁定（场次跨过闭馆时段，该场次同样不可约）。
+  // 到达结束时间后本条记录自动失效，不依赖定时任务是否已跑（任务只负责清理数据）。
+  const ranges = timedRanges(venue);
+  for (let i = 0; i < ranges.length; i++) {
+    const r = ranges[i];
+    if (r.date !== String(date)) continue;
+    if (nowTs >= r.end_time) continue;
+    const rangeStart = timeUtil.dateMinuteToTimestamp(r.date, r.start_min);
+    const rangeEnd = timeUtil.dateMinuteToTimestamp(r.date, r.end_min);
+    if (slotStart < rangeEnd && slotEnd > rangeStart) {
+      return {
+        blocked: true,
+        permanent: false,
+        timed_range: true,
+        until: r.end_time,
+        range_start: rangeStart,
+        range_end: rangeEnd,
+        slot_start: slotStart,
+        slot_end: slotEnd,
+      };
+    }
+  }
 
   const records = closureRecords(venue);
   for (let i = 0; i < records.length; i++) {
@@ -87,18 +142,89 @@ function isClosedNow(venue, now) {
   return false;
 }
 
-/** 恢复时刻文案：同一天显示 19:35，跨天显示 11-10 19:35；永久闭馆返回空串 */
+/** '2026-11-16' -> '11-16' */
+function md(date) {
+  return String(date || '').slice(5);
+}
+
+/**
+ * 排期闭馆文案（卡片窄，尽量一行放下；上方状态已说明「已闭馆」，这里只给日期）
+ *   1 天  → '11-16'
+ *   2~3 天 → '11-16、11-17'
+ *   更多  → '11-16 等 5 天'
+ */
+function datesText(dates) {
+  const list = Array.isArray(dates) ? dates.filter(Boolean) : [];
+  if (!list.length) return '';
+  if (list.length === 1) return md(list[0]);
+  if (list.length <= 3) return list.map(md).join('、');
+  return md(list[0]) + ' 等 ' + list.length + ' 天';
+}
+
+/**
+ * 管理端「闭馆总览」：把场地级闭馆（永久/临时）与日期排期闭馆合并成一个状态，
+ * 供场地闭馆页、场地管理场位看板共用，避免出现「开放中 + 已闭馆 N 天」自相矛盾。
+ *
+ * 注意：这里只做展示汇总，不参与预约判定；预约判定仍走 evaluateSlot（按场次）。
+ *
+ * @param {object} venue 场地
+ * @param {number} now   当前毫秒时间戳
+ * @returns {{active:boolean, permanent:boolean, temporary:boolean, until:number,
+ *            until_text:string, dates:string[], dates_text:string,
+ *            status_text:string, detail_text:string}}
+ */
+function closureSummary(venue, now) {
+  const nowTs = Number(now) || timeUtil.now();
+  const today = timeUtil.formatDate(nowTs);
+  const until = toTimestamp(venue && venue.closed_until);
+
+  const permanent = !!(venue && venue.closed) && until <= 0;
+  const temporary = !!(venue && venue.closed) && until > nowTs;
+
+  // 只统计「今天及以后」的排期闭馆；历史日期不再让卡片保持红色
+  const dates = (venue && Array.isArray(venue.closed_dates) ? venue.closed_dates : [])
+    .filter((d) => typeof d === 'string' && d >= today)
+    .sort();
+
+  let statusText = '开放中';
+  if (permanent) statusText = '永久闭馆';
+  else if (temporary) statusText = '临时闭馆';
+  else if (dates.length) statusText = '已闭馆';
+
+  const parts = [];
+  if (permanent) parts.push('需手动恢复');
+  if (temporary) parts.push('至 ' + untilText(until, today) + ' 恢复');
+  if (dates.length) parts.push('排期闭馆 ' + datesText(dates));
+
+  return {
+    active: permanent || temporary || dates.length > 0,
+    permanent: permanent,
+    temporary: temporary,
+    until: temporary ? until : 0,
+    until_text: temporary ? untilText(until, today) : '',
+    dates: dates,
+    dates_text: datesText(dates),
+    status_text: statusText,
+    detail_text: parts.join('；'),
+  };
+}
+
+/** 恢复时刻文案：同一天显示 19:35，跨天显示 11-10 19:35；整天闭馆显示「当日 24:00」；永久闭馆返回空串 */
 function untilText(until, date) {
   const ts = toTimestamp(until);
   if (!ts) return '';
-  return timeUtil.formatDate(ts) === String(date)
-    ? timeUtil.timestamp2Time(ts, 'h:m')
-    : timeUtil.timestamp2Time(ts, 'M-D h:m');
+  if (timeUtil.formatDate(ts) === String(date)) return timeUtil.timestamp2Time(ts, 'h:m');
+  // 闭到「次日 00:00」等价于当天结束（日期区间闭馆），按整天口径展示，避免出现「闭馆至 11-16 00:00」
+  if (ts === timeUtil.dateStartTimestamp(timeUtil.addDays(String(date), 1))) return '当日 24:00';
+  return timeUtil.timestamp2Time(ts, 'M-D h:m');
 }
 
 module.exports = {
   closureRecords: closureRecords,
+  timedRanges: timedRanges,
   evaluateSlot: evaluateSlot,
   isClosedNow: isClosedNow,
   untilText: untilText,
+  datesText: datesText,
+  closureSummary: closureSummary,
 };

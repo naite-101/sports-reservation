@@ -1,0 +1,57 @@
+<view class="container">
+  <!-- 提示区 -->
+  <view class="card hero">
+    <view class="hero-icon">
+      <line-icon name="feedback" size="64rpx" />
+    </view>
+    <view class="hero-title">联系客服</view>
+    <view class="hero-text">如果在使用期间遇到任何问题，可以添加下方 QQ 进行反馈。</view>
+  </view>
+
+  <!-- 客服 QQ -->
+  <view class="card qq-card">
+    <view class="qq-label">客服 QQ</view>
+
+    <block wx:if="{{qq}}">
+      <text class="qq-num" selectable="{{true}}" user-select="{{true}}">{{qq}}</text>
+      <view class="qq-tip">长按号码可复制</view>
+      <t-button theme="primary" variant="outline" block="{{true}}" bind:tap="copyQQ">复制 QQ 号</t-button>
+    </block>
+
+    <block wx:else>
+      <view class="qq-empty">{{loaded ? '客服 QQ 暂未配置' : '加载中...'}}</view>
+      <view class="qq-tip" wx:if="{{loaded}}">管理员设置后将在这里显示</view>
+    </block>
+  </view>
+
+  <!-- 反馈小提示 -->
+  <view class="card tips-card">
+    <view class="tips-title">反馈小提示</view>
+    <view class="tips-line">1. 添加好友时备注「体育馆预约 + 问题简述」，通过更快</view>
+    <view class="tips-line">2. 预约、签到、拉黑、场地等问题都可以反馈</view>
+    <view class="tips-line">3. 遇到紧急情况，也可直接到体育馆前台找管理员</view>
+  </view>
+
+  <!-- 管理员设置：仅超管 / 人事可见（其他角色不渲染该卡片） -->
+  <view class="card admin-card" wx:if="{{role >= 3}}">
+    <view class="admin-head">
+      <view class="admin-title">管理员设置</view>
+      <view class="admin-badge">超管 / 人事</view>
+    </view>
+    <view class="admin-sub">修改后全局生效，所有用户看到的都是最新号码</view>
+
+    <view class="form-item">
+      <view class="form-label">客服 QQ 号</view>
+      <input
+        class="form-input"
+        type="number"
+        maxlength="12"
+        value="{{editQQ}}"
+        bindinput="onQQInput"
+        placeholder="请输入 5~12 位 QQ 号"
+      />
+    </view>
+
+    <t-button theme="primary" block="{{true}}" loading="{{saving}}" bind:tap="saveQQ">保存并生效</t-button>
+  </view>
+</view>

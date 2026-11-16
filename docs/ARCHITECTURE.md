@@ -234,6 +234,7 @@ flowchart TB
 | `court_no` | number | 馆内编号 1~N |
 | `closed` | bool | 是否闭馆（true=有闭馆记录，需结合 `closed_until` 判定） |
 | `closed_until` | number | 闭馆恢复时刻(ms)：`0`=永久闭馆（手动恢复）；`>now`=临时闭馆到该时刻 |
+| `closed_dates` | array | 日期维度永久闭馆：`['2026-11-16']`，只锁定列出的日期（批量闭馆写入） |
 | `update_time` | number | 更新时间(ms) |
 
 - 索引：`_id` 唯一；建议 `(venue_type, court_no)`、`(closed)`。
@@ -242,6 +243,10 @@ flowchart TB
   拿「场次开始时间」与「恢复时刻」比：`场次开始 ≥ closed_until` → 可预约；`场次开始 < closed_until` → 保持闭馆；
   `closed_until` 已过（`now ≥ closed_until`）→ 记录自动失效；`closed_until=0` → 任何场次都锁定。
   例：恢复 19:35，`18:20-19:30` 闭馆、`19:40-20:50` 可约。闭馆联动取消预约同样只取消被覆盖的场次。
+- 批量闭馆（`closed_dates`）：只锁定列出的日期，其他日期照常开放；`venue/close` 恢复开放时会一并清空该数组。
+- 管理端展示（`closureSummary`）：把永久闭馆 / 临时闭馆 / 排期闭馆合并成**单一状态**
+  （`开放中` / `临时闭馆` / `永久闭馆` / `已闭馆`），场地闭馆页与场地管理场位看板共用，
+  避免同一张卡片同时出现「开放中」和「已闭馆 N 天」。场位看板对闭馆场位返回 `state=closed` 并计入 `summary.closed`。
 
 ### 3.3 `time_slots` 场次模板表（初始化 6 条）
 

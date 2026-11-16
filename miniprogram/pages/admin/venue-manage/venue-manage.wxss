@@ -1,7 +1,10 @@
-/* 场地管理（管理后台）—— 浅色主题、品牌蓝 #3557F2 */
+/* 场地管理（管理后台）—— 场位看板
+ * 视觉对齐「场位管理 / 预约记录管理」：白色卡片 + 品牌蓝 #3557F2
+ */
 
-.container {
-  padding: 24rpx 24rpx 48rpx;
+.page {
+  min-height: 100vh;
+  background: #f6f7f8;
 }
 
 .page-loading {
@@ -11,330 +14,365 @@
   color: #a8aeb8;
 }
 
-/* ---------------- 顶部概览 ---------------- */
+/* ---------------- 顶部筛选区 ---------------- */
 
-.hero {
-  background: linear-gradient(135deg, #3557f2 0%, #5b7cff 100%);
-  border-radius: 32rpx;
-  padding: 32rpx 28rpx 12rpx;
-  color: #fff;
-  box-shadow: 0 12rpx 32rpx rgba(53, 87, 242, 0.22);
-  margin-bottom: 24rpx;
+.filter-panel {
+  background: #ffffff;
+  border-bottom: 1rpx solid #eef0f4;
 }
 
-.hero-top {
+.date-bar {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  align-items: center;
   gap: 16rpx;
+  height: 88rpx;
+  padding: 0 24rpx;
+  background: #eef5ff;
+  box-sizing: border-box;
 }
 
-.hero-left {
+/* 日期切换块：今天 / 明天 / 后天，直接点选，避免原生滚轮在三天范围内划不动 */
+.date-chips {
   flex: 1;
   min-width: 0;
-}
-
-.hero-title {
-  font-size: 36rpx;
-  font-weight: 600;
-  letter-spacing: 1rpx;
-}
-
-.hero-sub {
-  margin-top: 8rpx;
-  font-size: 22rpx;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.78);
+  display: flex;
+  gap: 12rpx;
 }
 
 .date-chip {
-  flex-shrink: 0;
-  padding: 8rpx 18rpx;
-  border-radius: 999rpx;
-  background: rgba(255, 255, 255, 0.18);
-  border: 1rpx solid rgba(255, 255, 255, 0.32);
-  font-size: 22rpx;
-  color: #ffffff;
-}
-
-.stat-row {
-  display: flex;
-  align-items: stretch;
-  margin-top: 28rpx;
-}
-
-.stat {
   flex: 1;
-  text-align: center;
-  padding: 8rpx 0 20rpx;
-  position: relative;
-}
-
-.stat + .stat::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 14rpx;
-  bottom: 20rpx;
-  width: 1rpx;
-  background: rgba(255, 255, 255, 0.22);
-}
-
-.stat-num {
-  font-size: 42rpx;
-  font-weight: 600;
+  height: 64rpx;
+  border-radius: 12rpx;
+  background: #ffffff;
+  color: #5b6472;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   line-height: 1.2;
+  border: 1rpx solid transparent;
+  box-sizing: border-box;
 }
 
-.stat-label {
-  margin-top: 6rpx;
-  font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.78);
+.date-chip--active {
+  background: #3557f2;
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 4rpx 12rpx rgba(53, 87, 242, 0.24);
 }
 
-/* ---------------- 操作区 ---------------- */
-
-.action-row {
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-  margin-bottom: 20rpx;
-}
-
-.action-main {
-  flex: 1;
-}
-
-.action-refresh {
-  flex-shrink: 0;
-}
-
-/* ---------------- 场馆筛选 ---------------- */
-
-.type-scroll {
-  width: 100%;
+.date-chip-label {
+  font-size: 23rpx;
   white-space: nowrap;
-  margin-bottom: 8rpx;
 }
 
-.type-tabs-inline {
-  display: inline-flex;
-  align-items: center;
-  gap: 14rpx;
-  padding: 4rpx 2rpx 12rpx;
-}
-
-.type-chip {
+.date-refresh {
   flex-shrink: 0;
-  padding: 10rpx 28rpx;
+  height: 52rpx;
+  padding: 0 20rpx;
   border-radius: 999rpx;
   background: #ffffff;
-  color: #666;
-  font-size: 26rpx;
-  border: 1rpx solid #eceef2;
+  color: #3557f2;
+  font-size: 22rpx;
+  display: flex;
+  align-items: center;
+  box-shadow: 0 2rpx 8rpx rgba(53, 87, 242, 0.12);
+}
+
+.date-refresh--on {
+  opacity: 0.5;
+}
+
+.date-ico {
+  flex-shrink: 0;
+}
+
+/* 场馆 Tab：三馆等分，选中填充品牌蓝 */
+.venue-tabs {
+  display: flex;
+  align-items: stretch;
+  height: 88rpx;
+}
+
+.venue-tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28rpx;
+  color: #333333;
+  border-bottom: 1rpx solid #eef0f4;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.venue-tab--active {
+  background: #3557f2;
+  color: #ffffff;
+  font-weight: 600;
+  border-bottom-color: #3557f2;
+}
+
+/* 场次 Tab：横向滚动，选中项描边 */
+.slot-scroll {
+  width: 100%;
+  white-space: nowrap;
+  border-bottom: 1rpx solid #f2f3f5;
+}
+
+.slot-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 18rpx 24rpx;
+}
+
+.slot-chip {
+  flex-shrink: 0;
+  height: 62rpx;
+  padding: 0 24rpx;
+  border-radius: 10rpx;
+  background: #f5f6f8;
+  border: 1rpx solid transparent;
+  font-size: 24rpx;
+  color: #5b6373;
+  display: flex;
+  align-items: center;
   transition: all 0.15s ease;
 }
 
-.type-chip--active {
-  background: #3557f2;
+.slot-chip--active {
+  background: #ffffff;
   border-color: #3557f2;
-  color: #ffffff;
-  box-shadow: 0 6rpx 16rpx rgba(53, 87, 242, 0.24);
+  color: #3557f2;
+  font-weight: 600;
 }
 
-/* ---------------- 区块标题 + 图例 ---------------- */
+/* ---------------- 内容区 ---------------- */
 
-.section-head {
+.body {
+  padding: 24rpx 24rpx 48rpx;
+}
+
+/* ---------------- 场位图例 ---------------- */
+
+.board-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 12rpx 4rpx 16rpx;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  margin: 4rpx 4rpx 16rpx;
 }
 
-.section-head-title {
+.board-title {
   font-size: 30rpx;
   font-weight: 600;
-  color: #333;
+  color: #1f2d3d;
 }
 
-.legend {
+.board-legend {
   display: flex;
   align-items: center;
-  gap: 8rpx;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8rpx 14rpx;
 }
 
-.legend-dot {
-  width: 12rpx;
-  height: 12rpx;
-  border-radius: 50%;
-  display: inline-block;
+.lg {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
 }
 
-.legend-dot--main {
-  background: #3557f2;
+.lg-ico {
+  width: 30rpx;
+  height: 30rpx;
 }
 
-.legend-dot--onsite {
-  background: #b9bec7;
+.lg-ico--free {
+  filter: grayscale(100%);
+  opacity: 0.45;
 }
 
-.legend-dot--admin {
-  background: #e8964b;
-}
-
-.legend-text {
+.lg-text {
   font-size: 20rpx;
   color: #98a0ab;
-  margin-right: 6rpx;
 }
 
-/* ---------------- 签到卡片 ---------------- */
-
-.record-card {
-  background: #ffffff;
-  border-radius: 28rpx;
-  padding: 24rpx;
-  margin-bottom: 20rpx;
-  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.05);
-}
-
-.record-head {
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-}
-
-.main-badge {
-  flex-shrink: 0;
-  width: 64rpx;
-  height: 64rpx;
+/* 闭馆图例：红色圆点（与红色场位呼应） */
+.lg-dot {
+  width: 22rpx;
+  height: 22rpx;
   border-radius: 50%;
-  background: #e3f2fc;
-  color: #3557f2;
-  font-size: 26rpx;
+  background: #e8453c;
+}
+
+.lg-text--closed {
+  color: #d9534f;
   font-weight: 600;
+}
+
+.lg-flag {
+  width: 26rpx;
+  height: 26rpx;
+  border-radius: 50%;
+  background: #e8453c;
+  color: #ffffff;
+  font-size: 18rpx;
+  font-weight: 600;
+  line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.main-info {
-  flex: 1;
-  min-width: 0;
+/* ---------------- 场位网格 ---------------- */
+
+.board-card {
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 14rpx 8rpx 22rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.05);
+  min-height: 280rpx;
 }
 
-.main-name-row {
+.court-grid {
   display: flex;
-  align-items: center;
-  gap: 10rpx;
   flex-wrap: wrap;
 }
 
-.main-name {
-  font-size: 32rpx;
-  font-weight: 600;
-  color: #222;
+.court-item {
+  position: relative;
+  width: 33.3333%;
+  box-sizing: border-box;
+  padding: 18rpx 4rpx 10rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 14rpx;
 }
 
-.main-sub {
-  margin-top: 6rpx;
-  font-size: 24rpx;
-  color: #8b93a1;
+/* 场地较多时（如健身房 20 片）改为四列，保证每行排满 */
+.court-grid--4 .court-item {
+  width: 25%;
 }
 
-.record-time {
-  flex-shrink: 0;
-  font-size: 26rpx;
+.court-item--hover {
+  background: #f5f8ff;
+}
+
+.court-img {
+  width: 78rpx;
+  height: 78rpx;
+}
+
+.court-img--free {
+  filter: grayscale(100%);
+  opacity: 0.38;
+}
+
+.court-label {
+  margin-top: 10rpx;
+  font-size: 22rpx;
+  line-height: 1.2;
+}
+
+.court-label--free {
+  color: #b0b6c0;
+}
+
+.court-label--taken {
   color: #3557f2;
   font-weight: 600;
 }
 
-.record-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8rpx;
-  margin-top: 16rpx;
-  font-size: 24rpx;
-  color: #666;
+/* 闭馆场位：浅红底 + 红字 + 图片置灰，和「未预约」明显区分 */
+.court-item--closed {
+  background: #fdecea;
 }
 
-.meta-sep {
-  color: #d5d9e0;
-}
-
-/* ---------------- 人员列表 ---------------- */
-
-.people {
-  margin-top: 16rpx;
-  background: #fafbfc;
-  border-radius: 18rpx;
-  padding: 8rpx 18rpx;
-}
-
-.person-row {
-  display: flex;
-  align-items: center;
-  gap: 10rpx;
-  padding: 14rpx 0;
-  border-bottom: 1rpx dashed #e9ecf1;
-}
-
-.person-row:last-child {
-  border-bottom: none;
-}
-
-.person-main {
-  flex: 1;
-  min-width: 0;
-}
-
-.person-line {
-  display: flex;
-  align-items: center;
-  gap: 10rpx;
-}
-
-.person-line--sub {
-  margin-top: 4rpx;
-}
-
-.person-name {
-  font-size: 26rpx;
-  color: #333;
-  max-width: 300rpx;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.person-sub {
-  font-size: 21rpx;
-  color: #98a0ab;
-}
-
-.person-dot {
-  font-size: 21rpx;
-  color: #c8ced8;
-}
-
-.person-time {
-  margin-left: auto;
-  font-size: 22rpx;
-  color: #a8aeb8;
-}
-
-.person-del {
-  flex-shrink: 0;
-  font-size: 22rpx;
+.court-label--closed {
   color: #d9534f;
-  padding: 4rpx 0 4rpx 12rpx;
+  font-weight: 600;
 }
 
-.people-empty {
-  padding: 14rpx 0;
-  font-size: 23rpx;
+.court-closed-tag {
+  margin-top: 4rpx;
+  font-size: 18rpx;
+  line-height: 1.2;
+  color: #d9534f;
+}
+
+/* 红色叹号：已到签到时间仍未签到 */
+.court-flag {
+  position: absolute;
+  top: 8rpx;
+  right: calc(50% - 50rpx);
+  width: 30rpx;
+  height: 30rpx;
+  border-radius: 50%;
+  background: #e8453c;
+  border: 2rpx solid #ffffff;
+  color: #ffffff;
+  font-size: 19rpx;
+  font-weight: 600;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2rpx 8rpx rgba(232, 69, 60, 0.35);
+}
+
+.board-empty {
+  padding: 90rpx 0 70rpx;
+  text-align: center;
+  font-size: 25rpx;
   color: #a8aeb8;
+}
+
+.bottom-tip {
+  text-align: center;
+  font-size: 22rpx;
+  color: #b0b6c0;
+  padding: 20rpx 0 8rpx;
+  line-height: 1.6;
+}
+
+/* ---------------- 底部操作栏 ---------------- */
+
+.bottom-space {
+  height: calc(150rpx + env(safe-area-inset-bottom));
+}
+
+.bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  padding: 18rpx 24rpx calc(18rpx + env(safe-area-inset-bottom));
+  background: #ffffff;
+  border-top: 1rpx solid #eef0f4;
+  box-sizing: border-box;
+}
+
+.checkin-btn {
+  height: 92rpx;
+  border-radius: 14rpx;
+  background: #3557f2;
+  color: #ffffff;
+  font-size: 28rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8rpx 20rpx rgba(53, 87, 242, 0.22);
+}
+
+.checkin-btn::before {
+  content: '+';
+  margin-right: 10rpx;
+  font-size: 32rpx;
+  line-height: 1;
 }
 
 /* ---------------- 状态标签 ---------------- */
@@ -350,21 +388,6 @@
   flex-shrink: 0;
 }
 
-.pill--main {
-  background: #e3f2fc;
-  color: #3557f2;
-}
-
-.pill--onsite {
-  background: #f0f2f5;
-  color: #6b7280;
-}
-
-.pill--admin {
-  background: #fdf1e7;
-  color: #c0713c;
-}
-
 .pill--ok {
   background: #e7f7ee;
   color: #1f9d55;
@@ -378,47 +401,6 @@
 .pill--muted {
   background: #f0f2f5;
   color: #9aa0a6;
-}
-
-/* ---------------- 卡片底部操作 ---------------- */
-
-.record-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 32rpx;
-  margin-top: 18rpx;
-  padding-top: 16rpx;
-  border-top: 1rpx solid #f2f3f5;
-}
-
-.link-btn {
-  font-size: 25rpx;
-  color: #3557f2;
-  padding: 6rpx 2rpx;
-}
-
-.link-btn--scan {
-  display: flex;
-  align-items: center;
-  gap: 6rpx;
-}
-
-.link-btn--danger {
-  color: #d9534f;
-}
-
-.link-btn--muted {
-  color: #9aa0a6;
-  font-size: 23rpx;
-}
-
-.bottom-tip {
-  text-align: center;
-  font-size: 22rpx;
-  color: #b0b6c0;
-  padding: 12rpx 0 8rpx;
-  line-height: 1.6;
 }
 
 /* ---------------- 后台签到抽屉 ---------------- */
@@ -476,7 +458,7 @@
 .sheet-title {
   font-size: 34rpx;
   font-weight: 600;
-  color: #222;
+  color: #1f2d3d;
 }
 
 .sheet-sub {
@@ -549,7 +531,7 @@
 .pending-name {
   font-size: 29rpx;
   font-weight: 600;
-  color: #222;
+  color: #1f2d3d;
 }
 
 .pending-no {
@@ -582,97 +564,4 @@
 
 .sheet-spacer {
   height: 24rpx;
-}
-
-/* ---------------- 弹窗（补录 / 拉黑） ---------------- */
-
-.modal-mask {
-  position: fixed;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 950;
-  background: rgba(0, 0, 0, 0.45);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 48rpx;
-  box-sizing: border-box;
-}
-
-.modal {
-  width: 100%;
-  background: #ffffff;
-  border-radius: 28rpx;
-  padding: 32rpx;
-  box-sizing: border-box;
-  animation: modal-in 0.18s ease-out;
-}
-
-@keyframes modal-in {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.modal-title {
-  font-size: 34rpx;
-  font-weight: 600;
-  color: #222;
-}
-
-.modal-sub {
-  margin-top: 8rpx;
-  margin-bottom: 20rpx;
-  font-size: 23rpx;
-  color: #8b93a1;
-  line-height: 1.5;
-}
-
-.modal .form-item {
-  margin-bottom: 20rpx;
-}
-
-.modal .form-input {
-  box-sizing: border-box;
-  height: 84rpx;
-  background: #f7f8fa;
-  border: 1rpx solid #e9ecf1;
-}
-
-.quick-days {
-  display: flex;
-  gap: 12rpx;
-  margin-top: 14rpx;
-}
-
-.quick-day {
-  padding: 8rpx 22rpx;
-  border-radius: 999rpx;
-  background: #f5f6f8;
-  color: #666;
-  font-size: 23rpx;
-}
-
-.quick-day--active {
-  background: #eaf0ff;
-  color: #3557f2;
-  font-weight: 600;
-}
-
-.modal-actions {
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-  margin-top: 12rpx;
-}
-
-.modal-btn-wrap {
-  flex: 1;
 }

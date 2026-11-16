@@ -3,3 +3,6 @@ miniprogram/node_modules/
 miniprogram/miniprogram_npm/
 package-lock.json
 miniprogram/package-lock.json
+test/_visual_out/
+.idea/
+.workbuddy/

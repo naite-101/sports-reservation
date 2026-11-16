@@ -15,6 +15,11 @@
       "name": "gymreserve-notify",
       "type": "timer",
       "config": "0 */5 * * * * *"
+    },
+    {
+      "name": "gymreserve-venue-release",
+      "type": "timer",
+      "config": "0 */5 * * * * *"
     }
   ]
 }

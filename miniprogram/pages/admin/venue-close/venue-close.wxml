@@ -1,4 +1,110 @@
 <view class="container">
+  <!-- 一键全部闭馆 / 一键全部恢复：仅超级管理员可见，作用于全部场馆 -->
+  <view class="card" wx:if="{{role >= 3}}">
+    <view class="row batch-actions" style="gap: 16rpx;">
+      <t-button
+        t-class="batch-act-btn"
+        theme="primary"
+        style="flex:1;"
+        disabled="{{batching || recovering}}"
+        bind:tap="openBatchClose"
+      >一键全部闭馆</t-button>
+      <t-button
+        t-class="batch-act-btn"
+        theme="primary"
+        variant="outline"
+        style="flex:1;"
+        loading="{{recovering}}"
+        disabled="{{batching || recovering}}"
+        bind:tap="recoverAll"
+      >一键全部恢复</t-button>
+    </view>
+  </view>
+
+  <!-- 一键全部闭馆：先选闭馆方式，再选日期/时段 -->
+  <view class="sheet-mask" wx:if="{{showBatch}}" bindtap="closeBatch"></view>
+  <view class="sheet" wx:if="{{showBatch}}" catchtap="noop">
+    <view class="sheet-bar"></view>
+    <view class="sheet-head">
+      <view class="sheet-title">{{batchStep === 'mode' ? '一键全部闭馆' : (batchMode === 'timed' ? '时间段闭馆' : '永久闭馆')}}</view>
+      <view class="sheet-close" bindtap="closeBatch">关闭</view>
+    </view>
+
+    <!-- 第一步：选择闭馆方式 -->
+    <view class="sheet-body" wx:if="{{batchStep === 'mode'}}">
+      <view class="mode-option" data-mode="permanent" bindtap="onPickMode">
+        <view class="mode-option-main">
+          <view class="mode-option-title">永久闭馆</view>
+          <view class="mode-option-desc">所选日期全部场馆闭馆，需手动恢复</view>
+        </view>
+        <view class="mode-option-arrow">›</view>
+      </view>
+      <view class="mode-option" data-mode="timed" bindtap="onPickMode">
+        <view class="mode-option-main">
+          <view class="mode-option-title">时间段闭馆</view>
+          <view class="mode-option-desc">只在所选时段闭馆，到期自动恢复开放</view>
+        </view>
+        <view class="mode-option-arrow">›</view>
+      </view>
+    </view>
+
+    <!-- 第二步：永久闭馆选目标日期；时间段闭馆选日期区间 -->
+    <view class="sheet-body" wx:if="{{batchStep === 'config'}}">
+      <view class="form-item" wx:if="{{batchMode === 'permanent'}}">
+        <view class="form-label">目标日期</view>
+        <picker
+          mode="date"
+          value="{{batchDate}}"
+          start="{{batchMinDate}}"
+          end="{{batchMaxDate}}"
+          bindchange="onBatchDateChange"
+        >
+          <view class="form-input">{{batchDateText}}</view>
+        </picker>
+      </view>
+
+      <view class="form-item" wx:if="{{batchMode === 'timed'}}">
+        <view class="form-label">起始日期</view>
+        <picker
+          mode="date"
+          value="{{startDate}}"
+          start="{{batchMinDate}}"
+          end="{{batchMaxDate}}"
+          bindchange="onStartDateChange"
+        >
+          <view class="form-input">{{startDateText}}</view>
+        </picker>
+      </view>
+
+      <view class="form-item" wx:if="{{batchMode === 'timed'}}">
+        <view class="form-label">结束日期</view>
+        <picker
+          mode="date"
+          value="{{endDate}}"
+          start="{{endDateMin}}"
+          end="{{batchMaxDate}}"
+          bindchange="onEndDateChange"
+        >
+          <view class="form-input">{{endDateText}}</view>
+        </picker>
+      </view>
+
+      <view class="sheet-tip">{{batchMode === 'timed' ? '所选日期区间内的每一天场次都将不可预约，到达结束日期后自动恢复；已闭馆或者已经设置闭馆的场次自动跳过，重复执行不会报错' : '已处于永久闭馆的场次会自动跳过，重复执行不会报错。'}}</view>
+
+      <view class="row" style="gap: 16rpx;">
+        <t-button t-class="batch-act-btn" theme="default" variant="outline" style="flex:1;" bind:tap="backToMode">上一步</t-button>
+        <t-button
+          t-class="batch-act-btn"
+          theme="primary"
+          style="flex:1;"
+          loading="{{batching}}"
+          disabled="{{batching}}"
+          bind:tap="confirmBatch"
+        >确认闭馆</t-button>
+      </view>
+    </view>
+  </view>
+
   <view class="card">
     <view class="type-tabs">
       <t-tag
@@ -18,8 +124,9 @@
       <view class="court {{item.closed ? 'closed' : ''}}" wx:for="{{list}}" wx:key="venue_key">
         <view>{{item.court_no}}号</view>
         <view class="court-status">
-          {{item.closed ? '闭馆中' : '开放中'}}
+          {{item.statusText}}
           <view wx:if="{{item.closed && item.closedUntilText}}" class="closed-until">至 {{item.closedUntilText}} 恢复</view>
+          <view wx:if="{{item.closedDatesText}}" class="closed-dates">{{item.closedDatesText}}</view>
         </view>
         <view class="op-btn" data-key="{{item.venue_key}}" data-closed="{{item.closed}}" bindtap="toggle">
           {{item.closed ? '恢复' : '闭馆'}}

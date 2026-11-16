@@ -106,13 +106,29 @@ class JobService extends BaseService {
       console.error('[expire] 限流记录清理失败', e);
     }
 
+    // 场地定时闭馆到期解除：与爽约扫描同频兜底（独立触发器 gymreserve-venue-release 也会调用）
+    const closures = await this.releaseVenueClosures();
+
     return {
       processed: processed,
       released_blacklist: released,
       locks_cleaned: locksCleaned,
       stale_reservations_cleaned: staleCleaned,
+      closure_ranges_cleared: closures.ranges_cleared,
+      closure_temporary_released: closures.temporary_released,
       scan_up_to: today,
     };
+  }
+
+  /**
+   * 场地闭馆到期自动解除（定时任务）
+   *  - 定时时段闭馆：清掉已过结束时间的 closed_ranges；
+   *  - 临时闭馆：closed_until 到期后把 closed 归零。
+   * 由 gymreserve-venue-release 触发器调用，同时作为 expire 的兜底步骤。
+   */
+  async releaseVenueClosures() {
+    const VenueService = require('./venue_service.js');
+    return await new VenueService().releaseExpiredClosures();
   }
 
   /**

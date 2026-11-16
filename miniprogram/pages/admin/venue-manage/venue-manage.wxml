@@ -1,137 +1,118 @@
 <view class="page-loading" wx:if="{{!ready}}">正在校验管理员权限...</view>
 
-<view class="container" wx:if="{{role >= 2}}">
-  <!-- 顶部概览：日期 + 今日人次 -->
-  <view class="hero">
-    <view class="hero-top">
-      <view class="hero-left">
-        <view class="hero-title">场地签到管理</view>
-        <view class="hero-sub">{{activeTypeName}} · 签到人员与附属人员统一查看</view>
+<view class="page" wx:if="{{role >= 2}}">
+  <!-- 顶部筛选区：日期 / 场馆 / 场次（对齐场位管理） -->
+  <view class="filter-panel">
+    <view class="date-bar">
+      <line-icon name="calendar" size="32rpx" custom-class="date-ico" />
+      <view class="date-chips">
+        <view
+          class="date-chip {{date === item.value ? 'date-chip--active' : ''}}"
+          wx:for="{{dateTabs}}"
+          wx:key="value"
+          data-date="{{item.value}}"
+          bind:tap="onDateTap"
+        >
+          <text class="date-chip-label">{{item.label}}</text>
+        </view>
       </view>
-      <picker mode="date" value="{{date}}" end="{{maxDate}}" bindchange="onDateChange">
-        <view class="date-chip">{{date}} ▾</view>
-      </picker>
+      <view class="date-refresh {{loading ? 'date-refresh--on' : ''}}" catchtap="loadBoard">刷新</view>
     </view>
 
-    <view class="stat-row">
-      <view class="stat">
-        <view class="stat-num">{{stats.main}}</view>
-        <view class="stat-label">主签到</view>
-      </view>
-      <view class="stat">
-        <view class="stat-num">{{stats.onsite}}</view>
-        <view class="stat-label">随行人员</view>
-      </view>
-      <view class="stat">
-        <view class="stat-num">{{stats.admin}}</view>
-        <view class="stat-label">后台补录</view>
-      </view>
-      <view class="stat">
-        <view class="stat-num">{{stats.total}}</view>
-        <view class="stat-label">合计人次</view>
-      </view>
-    </view>
-  </view>
-
-  <!-- 操作区 -->
-  <view class="action-row">
-    <view class="action-main">
-      <t-button theme="primary" block="{{true}}" bind:tap="openCheckin">后台签到</t-button>
-    </view>
-    <view class="action-refresh">
-      <t-button theme="default" variant="outline" loading="{{loading}}" bind:tap="load">刷新</t-button>
-    </view>
-  </view>
-
-  <!-- 场馆筛选 -->
-  <scroll-view class="type-scroll" scroll-x="{{true}}" show-scrollbar="{{false}}" enhanced="{{true}}">
-    <view class="type-tabs-inline">
+    <view class="venue-tabs">
       <view
-        class="type-chip {{activeType === item.key ? 'type-chip--active' : ''}}"
+        class="venue-tab {{activeType === item.key ? 'venue-tab--active' : ''}}"
         wx:for="{{types}}"
         wx:key="key"
         data-key="{{item.key}}"
         bind:tap="onTypeTap"
       >{{item.name}}</view>
     </view>
-  </scroll-view>
 
-  <!-- 图例：区分主签到 / 随行 / 后台补录 -->
-  <view class="section-head">
-    <view class="section-head-title">签到人员</view>
-    <view class="legend">
-      <text class="legend-dot legend-dot--main"></text>
-      <text class="legend-text">主签到</text>
-      <text class="legend-dot legend-dot--onsite"></text>
-      <text class="legend-text">随行</text>
-      <text class="legend-dot legend-dot--admin"></text>
-      <text class="legend-text">后台补录</text>
-    </view>
+    <scroll-view
+      class="slot-scroll"
+      scroll-x="{{true}}"
+      scroll-into-view="{{slotIntoView}}"
+      scroll-with-animation="{{true}}"
+      show-scrollbar="{{false}}"
+      enhanced="{{true}}"
+    >
+      <view class="slot-row">
+        <view
+          class="slot-chip {{activeSlot === item.slot_key ? 'slot-chip--active' : ''}}"
+          id="slot_{{item.slot_key}}"
+          wx:for="{{slots}}"
+          wx:key="slot_key"
+          data-key="{{item.slot_key}}"
+          bind:tap="onSlotTap"
+        >{{item.start_time}} - {{item.end_time}}</view>
+      </view>
+    </scroll-view>
   </view>
 
-  <!-- 签到人员列表：按主签到人分组 -->
-  <view class="record-card" wx:for="{{list}}" wx:key="checkin_id">
-    <view class="record-head">
-      <view class="main-badge">主</view>
-      <view class="main-info">
-        <view class="main-name-row">
-          <text class="main-name">{{item.main.name || '未填写姓名'}}</text>
-          <text class="pill pill--main">主签到</text>
-          <text class="pill pill--danger" wx:if="{{item.main.is_blacklisted}}">已拉黑</text>
+  <view class="body">
+    <!-- 场位图例 -->
+    <view class="board-head">
+      <view class="board-title">场位状态</view>
+      <view class="board-legend">
+        <view class="lg">
+          <image class="lg-ico lg-ico--free" src="{{typeIcon}}" mode="aspectFit" />
+          <text class="lg-text">未预约 {{summary.free}}</text>
         </view>
-        <view class="main-sub">
-          学号 {{item.main.student_no || '—'}}<text wx:if="{{item.main.phone}}"> · {{item.main.phone}}</text>
+        <view class="lg">
+          <image class="lg-ico" src="{{typeIcon}}" mode="aspectFit" />
+          <text class="lg-text">已预约 {{summary.booked}}</text>
+        </view>
+        <view class="lg">
+          <text class="lg-flag">!</text>
+          <text class="lg-text">超时未签到 {{summary.remind}}</text>
+        </view>
+        <view class="lg" wx:if="{{summary.closed}}">
+          <view class="lg-dot"></view>
+          <text class="lg-text lg-text--closed">闭馆 {{summary.closed}}</text>
         </view>
       </view>
-      <view class="record-time">{{item.checkin_time_text}}</view>
     </view>
 
-    <view class="record-meta">
-      <text class="meta-item">{{item.venue_text}}</text>
-      <text class="meta-sep">·</text>
-      <text class="meta-item">{{item.slot_text}}</text>
-      <text class="meta-sep">·</text>
-      <text class="meta-item">共 {{item.people_count}} 人</text>
-    </view>
-
-    <view class="people">
-      <view class="person-row" wx:for="{{item.companions}}" wx:for-item="c" wx:key="id">
-        <text class="pill {{c.source === 'admin' ? 'pill--admin' : 'pill--onsite'}}">{{c.source_text}}</text>
-        <view class="person-main">
-          <view class="person-line">
-            <text class="person-name">{{c.name}}</text>
-            <text class="person-time" wx:if="{{c.add_time_text}}">{{c.add_time_text}}</text>
+    <!-- 场位网格 -->
+    <view class="board-card">
+      <view class="court-grid {{courts.length > 9 ? 'court-grid--4' : 'court-grid--3'}}">
+        <view
+          class="court-item {{item.state === 'closed' ? 'court-item--closed' : ''}}"
+          wx:for="{{courts}}"
+          wx:key="venue_key"
+          data-key="{{item.venue_key}}"
+          data-id="{{item.res_id}}"
+          data-state="{{item.state}}"
+          bind:tap="onCourtTap"
+          hover-class="{{item.state === 'free' || item.state === 'closed' ? 'none' : 'court-item--hover'}}"
+        >
+          <view class="court-flag" wx:if="{{item.need_remind}}">!</view>
+          <image
+            class="court-img {{item.state === 'free' || item.state === 'closed' ? 'court-img--free' : ''}}"
+            src="{{item.icon}}"
+            mode="aspectFit"
+          />
+          <view class="court-label {{item.state === 'free' ? 'court-label--free' : (item.state === 'closed' ? 'court-label--closed' : 'court-label--taken')}}">
+            {{item.court_no}}号场
           </view>
-          <view class="person-line person-line--sub" wx:if="{{c.student_no || c.phone}}">
-            <text class="person-sub" wx:if="{{c.student_no}}">{{c.student_no}}</text>
-            <text class="person-dot" wx:if="{{c.student_no && c.phone}}">·</text>
-            <text class="person-sub" wx:if="{{c.phone}}">{{c.phone}}</text>
-          </view>
+          <view class="court-closed-tag" wx:if="{{item.state === 'closed'}}">闭馆</view>
         </view>
-        <text class="person-del" wx:if="{{c.removable}}" data-id="{{c.id}}" data-name="{{c.name}}" catchtap="removeCompanion">删除</text>
       </view>
-      <view class="people-empty" wx:if="{{!item.companions.length}}">暂无附属人员，可扫对方个人二维码补录</view>
+
+      <view class="board-empty" wx:if="{{loaded && !loading && !courts.length}}">
+        {{activeSlot ? '该场馆暂无可管理场地' : '当日暂无可管理场次'}}
+      </view>
     </view>
 
-    <view class="record-actions">
-      <view class="link-btn link-btn--scan" data-id="{{item.checkin_id}}" data-name="{{item.main.name}}" bind:tap="scanCompanion">
-        <line-icon name="scan" size="26rpx" />
-        <text>扫码补录附属人员</text>
-      </view>
-      <view
-        class="link-btn link-btn--danger"
-        wx:if="{{!item.main.is_blacklisted}}"
-        data-id="{{item.checkin_id}}"
-        data-name="{{item.main.name}}"
-        bind:tap="openBlock"
-      >拉黑该用户</view>
-      <view class="link-btn link-btn--muted" wx:else>已拉黑至 {{item.main.black_until_text}}</view>
-    </view>
+    <view class="bottom-tip">{{(loaded && summary.total > 0 && !summary.booked && !summary.closed) ? '该场次暂无预约，可切换上方场次查看其他时段' : '点击蓝色场位查看预约者信息；红色叹号为超时未签到，红色场地为本场次闭馆'}}</view>
+    <view class="bottom-space"></view>
   </view>
 
-  <t-empty wx:if="{{loaded && !loading && !list.length}}" description="当日暂无签到记录" />
-
-  <view class="bottom-tip">签到窗口与扫码签到一致：场次开始前 15 分钟至场次结束</view>
+  <!-- 底部操作：后台签到 -->
+  <view class="bottom-bar">
+    <view class="checkin-btn" bind:tap="openCheckin">后台签到</view>
+  </view>
 </view>
 
 <!-- 后台签到抽屉 -->
@@ -181,50 +162,4 @@
     <t-empty wx:if="{{!pendingLoading && !pendingList.length}}" description="当日暂无可签到的预约" />
     <view class="sheet-spacer"></view>
   </scroll-view>
-</view>
-
-<!-- 拉黑弹窗 -->
-<view class="modal-mask" wx:if="{{showBlock}}" bindtap="closeBlock">
-  <view class="modal" catchtap="noop">
-    <view class="modal-title">拉黑用户</view>
-    <view class="modal-sub">{{blockTarget.main_name || '—'}} · 拉黑后无法签到与预约</view>
-
-    <view class="form-item">
-      <view class="form-label">拉黑天数</view>
-      <input
-        class="form-input"
-        type="number"
-        value="{{blockForm.duration_days}}"
-        data-field="duration_days"
-        bindinput="onBlockInput"
-        placeholder="默认 7 天"
-      />
-      <view class="quick-days">
-        <view class="quick-day {{blockForm.duration_days == 3 ? 'quick-day--active' : ''}}" data-days="3" bind:tap="pickDays">3 天</view>
-        <view class="quick-day {{blockForm.duration_days == 7 ? 'quick-day--active' : ''}}" data-days="7" bind:tap="pickDays">7 天</view>
-        <view class="quick-day {{blockForm.duration_days == 10 ? 'quick-day--active' : ''}}" data-days="10" bind:tap="pickDays">10 天</view>
-        <view class="quick-day {{blockForm.duration_days == 30 ? 'quick-day--active' : ''}}" data-days="30" bind:tap="pickDays">30 天</view>
-      </view>
-    </view>
-    <view class="form-item">
-      <view class="form-label">拉黑原因</view>
-      <input
-        class="form-input"
-        value="{{blockForm.reason}}"
-        data-field="reason"
-        bindinput="onBlockInput"
-        maxlength="100"
-        placeholder="如：冒名签到 / 现场冲突"
-      />
-    </view>
-
-    <view class="modal-actions">
-      <view class="modal-btn-wrap">
-        <t-button theme="default" variant="outline" block="{{true}}" bind:tap="closeBlock">取消</t-button>
-      </view>
-      <view class="modal-btn-wrap">
-        <t-button theme="danger" block="{{true}}" loading="{{blocking}}" bind:tap="submitBlock">确认拉黑</t-button>
-      </view>
-    </view>
-  </view>
 </view>

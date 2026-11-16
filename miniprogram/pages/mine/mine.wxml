@@ -85,6 +85,11 @@
       <text class="menu-name">完善个人信息</text>
       <line-icon name="arrow-right" size="30rpx" />
     </view>
+    <view class="menu-item" hover-class="menu-item--hover" bind:tap="goSupport">
+      <line-icon custom-class="menu-icon" name="feedback" size="40rpx" />
+      <text class="menu-name">联系客服</text>
+      <line-icon name="arrow-right" size="30rpx" />
+    </view>
     <view class="menu-item menu-item--last" hover-class="menu-item--hover" bind:tap="goAbout">
       <line-icon custom-class="menu-icon" name="about" size="40rpx" />
       <text class="menu-name">关于小程序</text>

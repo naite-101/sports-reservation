@@ -12,6 +12,11 @@ class JobController extends BaseController {
   async notify() {
     return await new JobService().notify();
   }
+
+  /** 场地闭馆到期自动解除（定时触发） */
+  async venueRelease() {
+    return await new JobService().releaseVenueClosures();
+  }
 }
 
 module.exports = JobController;

@@ -125,6 +125,7 @@ async function runTimerJob(event) {
   let action = '';
   if (name.indexOf('expire') >= 0) action = 'expire';
   else if (name.indexOf('notify') >= 0) action = 'notify';
+  else if (name.indexOf('venue') >= 0) action = 'venueRelease'; // 场地定时闭馆到期解除
   else return appUtil.handlerAppErr('未知定时任务：' + name, appCode.DATA);
 
   try {

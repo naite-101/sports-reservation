@@ -1,0 +1,402 @@
+/* 场地管理 · 签到详情
+ * 视觉对齐「预约记录管理」：白色信息卡片 + 蓝色主操作 + 橙色拉黑
+ */
+
+.detail-page {
+  min-height: 100vh;
+  background: #f6f7f8;
+  padding: 24rpx 24rpx 0;
+  box-sizing: border-box;
+}
+
+.page-loading {
+  padding: 160rpx 0;
+  text-align: center;
+  font-size: 26rpx;
+  color: #a8aeb8;
+}
+
+/* ---------------- 标题 ---------------- */
+
+.detail-head {
+  padding: 8rpx 8rpx 24rpx;
+}
+
+.detail-title {
+  font-size: 38rpx;
+  font-weight: 600;
+  color: #1f2d3d;
+  letter-spacing: 1rpx;
+}
+
+.detail-sub {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: #8b93a1;
+}
+
+/* ---------------- 信息卡片 ---------------- */
+
+.card {
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 28rpx;
+  margin-bottom: 24rpx;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.05);
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12rpx;
+}
+
+.card-head-title {
+  font-size: 31rpx;
+  font-weight: 600;
+  color: #1f2d3d;
+}
+
+.info-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12rpx;
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid #f6f7f9;
+}
+
+.info-row:last-child {
+  border-bottom: none;
+}
+
+.info-label {
+  flex-shrink: 0;
+  width: 132rpx;
+  font-size: 25rpx;
+  color: #98a0ab;
+  line-height: 1.6;
+}
+
+.info-value {
+  flex: 1;
+  min-width: 0;
+  font-size: 26rpx;
+  color: #333333;
+  line-height: 1.6;
+  word-break: break-all;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10rpx;
+}
+
+.info-value--strong {
+  font-weight: 600;
+  color: #1f2d3d;
+}
+
+/* ---------------- 附属人员 ---------------- */
+
+.sub-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 24rpx 0 8rpx;
+  padding-top: 22rpx;
+  border-top: 1rpx solid #f2f3f5;
+}
+
+.sub-title {
+  font-size: 27rpx;
+  font-weight: 600;
+  color: #1f2d3d;
+}
+
+.mini-btn {
+  height: 52rpx;
+  padding: 0 20rpx;
+  border-radius: 999rpx;
+  background: #3557f2;
+  color: #ffffff;
+  font-size: 22rpx;
+  display: flex;
+  align-items: center;
+}
+
+.person-list {
+  margin-top: 8rpx;
+}
+
+.person-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 18rpx 0;
+  border-bottom: 1rpx dashed #eceff4;
+}
+
+.person-row:last-child {
+  border-bottom: none;
+}
+
+.person-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.person-line {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.person-line--sub {
+  margin-top: 4rpx;
+}
+
+.person-name {
+  font-size: 26rpx;
+  color: #1f2d3d;
+  max-width: 300rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.person-sub {
+  font-size: 21rpx;
+  color: #98a0ab;
+}
+
+.person-dot {
+  font-size: 21rpx;
+  color: #c8ced8;
+}
+
+.person-time {
+  margin-left: auto;
+  font-size: 22rpx;
+  color: #a8aeb8;
+}
+
+.person-del {
+  flex-shrink: 0;
+  font-size: 22rpx;
+  color: #d9534f;
+  padding: 4rpx 0 4rpx 12rpx;
+}
+
+.people-empty {
+  padding: 18rpx 0 8rpx;
+  font-size: 23rpx;
+  color: #a8aeb8;
+}
+
+/* ---------------- 状态标签 ---------------- */
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: 34rpx;
+  padding: 0 12rpx;
+  border-radius: 8rpx;
+  font-size: 20rpx;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.pill--main {
+  background: #e3f2fc;
+  color: #3557f2;
+}
+
+.pill--onsite {
+  background: #f0f2f5;
+  color: #6b7280;
+}
+
+.pill--admin {
+  background: #fdf1e7;
+  color: #c0713c;
+}
+
+.pill--ok {
+  background: #e7f7ee;
+  color: #1f9d55;
+}
+
+.pill--pending {
+  background: #fdf1e7;
+  color: #c0713c;
+}
+
+.pill--departed {
+  background: #f0f2f5;
+  color: #6b7280;
+}
+
+.pill--danger {
+  background: #fdecea;
+  color: #d9534f;
+}
+
+/* ---------------- 底部操作栏 ---------------- */
+
+.bottom-space {
+  height: calc(160rpx + env(safe-area-inset-bottom));
+}
+
+.bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  padding: 18rpx 24rpx calc(18rpx + env(safe-area-inset-bottom));
+  background: #ffffff;
+  border-top: 1rpx solid #eef0f4;
+  box-sizing: border-box;
+}
+
+.bottom-btn {
+  flex: 1;
+  height: 92rpx;
+  border-radius: 14rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.bottom-btn--blue {
+  background: #3557f2;
+  box-shadow: 0 8rpx 20rpx rgba(53, 87, 242, 0.22);
+}
+
+/* 退场：次级操作，浅蓝底 + 品牌蓝文字 */
+.bottom-btn--soft {
+  background: #eef2ff;
+  color: #3557f2;
+}
+
+.bottom-btn--orange {
+  background: #e8964b;
+  box-shadow: 0 8rpx 20rpx rgba(232, 150, 75, 0.22);
+}
+
+.bottom-btn--disabled {
+  background: #f0f2f5;
+  color: #9aa0a6;
+  font-weight: 400;
+  font-size: 24rpx;
+  box-shadow: none;
+}
+
+/* ---------------- 拉黑弹窗 ---------------- */
+
+.modal-mask {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 950;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48rpx;
+  box-sizing: border-box;
+}
+
+.modal {
+  width: 100%;
+  background: #ffffff;
+  border-radius: 28rpx;
+  padding: 32rpx;
+  box-sizing: border-box;
+  animation: modal-in 0.18s ease-out;
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.modal-title {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #1f2d3d;
+}
+
+.modal-sub {
+  margin-top: 8rpx;
+  margin-bottom: 20rpx;
+  font-size: 23rpx;
+  color: #8b93a1;
+  line-height: 1.5;
+}
+
+.form-item {
+  margin-bottom: 20rpx;
+}
+
+.form-label {
+  font-size: 24rpx;
+  color: #6b7280;
+  margin-bottom: 10rpx;
+}
+
+.form-input {
+  box-sizing: border-box;
+  height: 84rpx;
+  padding: 0 24rpx;
+  background: #f7f8fa;
+  border: 1rpx solid #e9ecf1;
+  border-radius: 16rpx;
+  font-size: 26rpx;
+}
+
+.quick-days {
+  display: flex;
+  gap: 12rpx;
+  margin-top: 14rpx;
+}
+
+.quick-day {
+  padding: 8rpx 22rpx;
+  border-radius: 999rpx;
+  background: #f5f6f8;
+  color: #666;
+  font-size: 23rpx;
+}
+
+.quick-day--active {
+  background: #eaf0ff;
+  color: #3557f2;
+  font-weight: 600;
+}
+
+.modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 12rpx;
+}
+
+.modal-btn-wrap {
+  flex: 1;
+}

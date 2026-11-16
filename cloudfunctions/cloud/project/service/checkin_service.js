@@ -38,8 +38,13 @@ class CheckinService extends BaseService {
     };
   }
 
-  /** 确认签到（窗口 = 开始前15min ~ 结束；幂等 _id=res_id） */
-  async checkin(operator, { res_id, slot_key, companions }) {
+  /**
+   * 确认签到
+   * 默认窗口 = 开始前 15min ~ 结束；
+   * 场地管理后台手动签到（allow_admin_early）时，管理员窗口 = 场次前一晚 21:00 ~ 结束。
+   * 幂等：_id = res_id
+   */
+  async checkin(operator, { res_id, slot_key, companions, source, allow_admin_early }) {
     const res = await ReservationModel.getOne(res_id);
     if (!res) this.AppError('预约不存在', appCode.NO_VALID_BOOKING);
     const now = timeUtil.now();
@@ -74,11 +79,26 @@ class CheckinService extends BaseService {
       this.AppError('该用户已被拉黑（剩余 ' + blackDays + ' 天），无法签到', appCode.BLACKLIST, { black_days: blackDays });
     }
 
-    const winStart = timeUtil.dateMinuteToTimestamp(res.date, si.start_min) - config.CHECKIN_BEFORE_MIN * 60 * 1000;
+    const normalWinStart = timeUtil.dateMinuteToTimestamp(res.date, si.start_min) - config.CHECKIN_BEFORE_MIN * 60 * 1000;
     const endTs = timeUtil.dateMinuteToTimestamp(res.date, si.end_min);
+
+    // 管理员特权：场次前一晚 21:00 起即可签到。
+    // 仅场地管理后台手动签到入口传入 allow_admin_early，扫码确认等入口仍走原窗口。
+    const adminEarly = !!(allow_admin_early && operator && Number(operator.role) >= config.ROLE.ADMIN);
+    const adminWinStart = timeUtil.dateMinuteToTimestamp(
+      timeUtil.addDays(res.date, -1),
+      config.ADMIN_CHECKIN_PREV_MIN
+    );
+    const winStart = adminEarly ? adminWinStart : normalWinStart;
+
     if (now < winStart || now > endTs) {
+      if (adminEarly && now < adminWinStart) {
+        this.AppError('未到管理员签到时间（场次前一晚 21:00 后开放）', appCode.LOGIC);
+      }
       this.AppError('不在签到时间窗口（场次开始前 15 分钟至结束）', appCode.LOGIC);
     }
+    // 早于常规窗口签到：用于记录「管理员提前签到」标记
+    const earlyCheckin = now < normalWinStart;
 
     companions = Array.isArray(companions) ? companions : [];
     const venueTypeName = config.VENUE_TYPES[res.venue_type] ? config.VENUE_TYPES[res.venue_type].name : '';
@@ -98,6 +118,8 @@ class CheckinService extends BaseService {
       companions: companions,
       admin_openid: operator._id,
       admin_name: operator.name || '',
+      checkin_source: source || 'scan',
+      early_checkin: earlyCheckin,
       checkin_time: now,
     };
 
@@ -136,7 +158,12 @@ class CheckinService extends BaseService {
       operator_role: operator.role,
       target_openid: res.student_openid,
       target_desc: res.date + ' ' + res.slot_key + ' ' + res.venue_key,
-      detail: { res_id: res_id, companions: companions },
+      detail: {
+        res_id: res_id,
+        companions: companions,
+        checkin_source: source || 'scan',
+        early_checkin: earlyCheckin,
+      },
       create_time: now,
     });
 

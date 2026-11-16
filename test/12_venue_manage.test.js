@@ -183,27 +183,81 @@ t('后台签到：管理员不扫码直接为用户签到，重复签到幂等',
   assertEqual(after.data.list.length, 0, '已签到的预约不再出现在待签到列表');
 });
 
-t('后台签到：未到窗口 / 场次结束后均不可签到', async () => {
+t('后台签到：管理员按 21:00 规则可提前签到，场次结束后仍不可签到', async () => {
   seedBase();
   setNow(TODAY, '10:00');
-  const b = await book('stu_A', { date: TODAY, slot_key: '1820_1930', venue_key: 'gym#2' });
+  const b1 = await book('stu_A', { date: TODAY, slot_key: '1820_1930', venue_key: 'gym#2' });
+  const b2 = await book('stu_B', { date: TODAY, slot_key: '1820_1930', venue_key: 'gym#3' });
   mock.setOpenId('adm_1');
 
+  // 当天 10:00 已过「前一晚 21:00」，管理员可提前签到
   const early = await call('venue_manage/pending_list');
-  assertEqual(early.data.list[0].can_checkin, false, '未到窗口不应可签到');
-  assertEqual(early.data.list[0].state, 'too_early');
-  const r1 = await call('venue_manage/checkin', { res_id: b.res_id });
-  assertEqual(r1.code, appCode.LOGIC, '未到窗口应报逻辑错误');
+  const earlyItem = early.data.list.filter((x) => x.res_id === b1.res_id)[0];
+  assertEqual(earlyItem.can_checkin, true, '管理员不受开场前 15 分钟限制');
+  const r1 = await call('venue_manage/checkin', { res_id: b1.res_id });
+  assertEqual(r1.code, 200, '管理员应可提前签到');
 
+  // 场次结束后不可签到
   setNow(TODAY, '19:31');
   const ended = await call('venue_manage/pending_list');
-  assertEqual(ended.data.list[0].can_checkin, false, '场次结束后不应可签到');
-  assertEqual(ended.data.list[0].state, 'ended');
-  const r2 = await call('venue_manage/checkin', { res_id: b.res_id });
+  const endedItem = ended.data.list.filter((x) => x.res_id === b2.res_id)[0];
+  assertEqual(endedItem.can_checkin, false, '场次结束后不应可签到');
+  assertEqual(endedItem.state, 'ended');
+  const r2 = await call('venue_manage/checkin', { res_id: b2.res_id });
   assertEqual(r2.code, appCode.LOGIC, '场次结束后应报逻辑错误');
 });
 
-/* ================= 3. 拉黑 ================= */
+/* ================= 3. 后台退场 ================= */
+t('后台退场：已签到可退场并留痕，未签到与重复退场有明确处理', async () => {
+  seedBase();
+  setNow(TODAY, '10:00');
+  const b = await book('stu_A', { date: TODAY, slot_key: '1820_1930', venue_key: 'badminton#4' });
+  setNow(TODAY, '18:06');
+
+  mock.setOpenId('adm_1');
+  // 未签到不能退场
+  const early = await call('venue_manage/depart', { checkin_id: b.res_id });
+  assertEqual(early.code, appCode.NO_VALID_BOOKING, '未签到不可退场');
+
+  await call('venue_manage/checkin', { res_id: b.res_id });
+
+  // 普通用户不能退场
+  mock.setOpenId('stu_A');
+  const deny = await call('venue_manage/depart', { checkin_id: b.res_id });
+  assertEqual(deny.code, appCode.NO_RIGHT, '普通用户无退场权限');
+
+  mock.setOpenId('adm_1');
+  const ok = await call('venue_manage/depart', { checkin_id: b.res_id });
+  assertEqual(ok.code, 200, '管理员应可退场');
+  assertEqual(ok.data.already, false);
+  assertEqual(ok.data.operator_name, '管理员甲');
+  assertEqual(ok.data.depart_time, Date.now(), '退场时间应记录');
+
+  const rec = mock.dump(config.COLLECTION.checkin_records)[0];
+  assertEqual(rec.departed, true, '签到记录应标记已退场');
+  assertEqual(rec.depart_admin_name, '管理员甲', '应记录退场操作人');
+  assertEqual(rec.depart_source, 'admin_portal', '应标记后台手动退场');
+  assertEqual(rec.student_name, '张三', '原签到信息不变');
+
+  const logs = mock.dump(config.COLLECTION.operation_logs).filter((x) => x.action === 'depart');
+  assertEqual(logs.length, 1, '应写入退场操作日志');
+  assertEqual(logs[0].operator_name, '管理员甲');
+  assertEqual(logs[0].detail.depart_source, 'admin_portal');
+
+  const d = await call('venue_manage/reservation_detail', { res_id: b.res_id });
+  assertEqual(d.data.checked_in, true, '签到状态仍保留');
+  assertEqual(d.data.departed, true);
+  assertEqual(d.data.depart_time_text.length > 0, true, '应带出退场时间');
+  assertEqual(d.data.depart_by, '管理员甲');
+  assertEqual(d.data.checkin_time_text.length > 0, true, '原签到时间不受影响');
+
+  // 重复退场幂等
+  const dup = await call('venue_manage/depart', { checkin_id: b.res_id });
+  assertEqual(dup.code, 200);
+  assertEqual(dup.data.already, true);
+});
+
+/* ================= 4. 拉黑 ================= */
 t('拉黑后无法签到：后台签到与扫码确认链路同时拦截', async () => {
   seedBase();
   setNow(TODAY, '10:00');
@@ -263,7 +317,7 @@ t('拉黑签到用户：按签到记录定位，列表显示已拉黑', async ()
   assertEqual(mock.dump(config.COLLECTION.blacklist)[0].channel, 'manual', '应写入手动拉黑记录');
 });
 
-/* ================= 4. 信息查看 ================= */
+/* ================= 5. 信息查看 ================= */
 t('信息查看：列表返回主签到人与附属人员基础信息，支持场馆筛选', async () => {
   seedBase();
   setNow(TODAY, '10:00');
@@ -295,7 +349,103 @@ t('信息查看：列表返回主签到人与附属人员基础信息，支持�
   assertEqual(other.data.stats.total, 0);
 });
 
-/* ================= 5. 附属人员扫码补录 ================= */
+t('场位看板：按场馆+场次返回全部场位，未预约/已预约/已签到与超时叹号', async () => {
+  seedBase();
+  setNow(TODAY, '10:00');
+  await book('stu_A', { date: TODAY, slot_key: '1820_1930', venue_key: 'badminton#1' });
+  await book('stu_B', { date: TODAY, slot_key: '1820_1930', venue_key: 'badminton#2' });
+
+  // 未到签到时间：已预约但不应出现红叹号
+  setNow(TODAY, '17:00');
+  mock.setOpenId('adm_1');
+  const early = await call('venue_manage/court_board', {
+    date: TODAY,
+    venue_type: 'badminton',
+    slot_key: '1820_1930',
+  });
+  assertEqual(early.code, 200, '看板应可读取');
+  assertEqual(early.data.courts.length, 6, '羽毛球应返回全部 6 片场地');
+  const early2 = early.data.courts.filter((c) => c.venue_key === 'badminton#2')[0];
+  assertEqual(early2.state, 'booked', '已预约应为 booked');
+  assertEqual(early2.need_remind, false, '未到签到时间不应标红');
+  assertEqual(early.data.summary.free, 4, '未预约 4 片');
+  assertEqual(early.data.summary.booked, 2, '已预约 2 片');
+  assertEqual(early.data.summary.remind, 0);
+
+  // 到签到时间：一片签到、一片未签到
+  setNow(TODAY, '18:06');
+  await call('venue_manage/checkin', { res_id: TODAY + '_1820_1930_badminton#1' });
+  const board = await call('venue_manage/court_board', {
+    date: TODAY,
+    venue_type: 'badminton',
+    slot_key: '1820_1930',
+  });
+  const c1 = board.data.courts.filter((c) => c.venue_key === 'badminton#1')[0];
+  const c2 = board.data.courts.filter((c) => c.venue_key === 'badminton#2')[0];
+  const c3 = board.data.courts.filter((c) => c.venue_key === 'badminton#3')[0];
+  assertEqual(c1.state, 'checked');
+  assertEqual(c1.checked_in, true);
+  assertEqual(c1.need_remind, false, '已签到不标红');
+  assertEqual(c2.state, 'booked');
+  assertEqual(c2.need_remind, true, '到点未签到应标红');
+  assertEqual(c2.main.name, '李四', '看板应带预约者姓名');
+  assertEqual(c3.state, 'free');
+  assertEqual(c3.res_id, '', '未预约场位无预约ID');
+  assertEqual(board.data.summary.remind, 1);
+
+  const noType = await call('venue_manage/court_board', { slot_key: '1820_1930' });
+  assertEqual(noType.code, appCode.DATA, '缺少场馆应提示参数错误');
+});
+
+t('预约详情：待签到返回预约者信息，可后台签到；拉黑支持 res_id', async () => {
+  seedBase();
+  setNow(TODAY, '10:00');
+  const b = await book('stu_A', { date: TODAY, slot_key: '1820_1930', venue_key: 'badminton#4' });
+
+  setNow(TODAY, '18:06');
+  mock.setOpenId('adm_1');
+  const d1 = await call('venue_manage/reservation_detail', { res_id: b.res_id });
+  assertEqual(d1.code, 200, '待签到预约应可查看详情');
+  assertEqual(d1.data.checked_in, false);
+  assertEqual(d1.data.status, 'pending');
+  assertEqual(d1.data.main.name, '张三');
+  assertEqual(d1.data.main.student_no, '2023001');
+  assertEqual(d1.data.main.college, '机械学院');
+  assertEqual(d1.data.venue_text, '羽毛球场 4 号');
+  assertEqual(d1.data.slot_text, '18:20~19:30');
+  assertEqual(d1.data.companions.length, 0, '未签到无附属人员');
+  assertEqual(d1.data.people_count, 1);
+
+  // 未签到也可先扫码添加附属人员
+  const tC = await qrToken('stu_C');
+  mock.setOpenId('adm_1');
+  const add = await call('venue_manage/companion_scan', { checkin_id: b.res_id, token: tC });
+  assertEqual(add.code, 200, '待签到预约也应支持扫码添加附属人员');
+  assertEqual(add.data.name, '王五');
+  const d1b = await call('venue_manage/reservation_detail', { res_id: b.res_id });
+  assertEqual(d1b.data.checked_in, false, '加人不改变预约状态');
+  assertEqual(d1b.data.companions.length, 1, '待签到详情应显示已添加的附属人员');
+  assertEqual(d1b.data.admin_count, 1);
+  assertEqual(d1b.data.people_count, 2);
+
+  const ci = await call('venue_manage/checkin', { res_id: b.res_id });
+  assertEqual(ci.code, 200, '详情内后台签到应成功');
+  const d2 = await call('venue_manage/reservation_detail', { res_id: b.res_id });
+  assertEqual(d2.data.checked_in, true);
+  assertEqual(d2.data.checkin_id, b.res_id, '签到后应带出签到记录ID');
+  assertEqual(d2.data.checkin_time_text.length > 0, true, '应带出签到时间');
+  assertEqual(d2.data.checked_by, '管理员甲');
+  assertEqual(d2.data.companions.length, 1, '签到后已添加的附属人员应保留');
+
+  const bl = await call('venue_manage/block_user', { res_id: b.res_id, duration_days: 3 });
+  assertEqual(bl.code, 200, '应支持按预约ID拉黑');
+  assert(userAfter('stu_A').black_until > Date.now(), '黑名单应同步');
+
+  const missing = await call('venue_manage/reservation_detail', { res_id: 'not-exist' });
+  assertEqual(missing.code, appCode.NO_VALID_BOOKING, '记录不存在应返回 4104');
+});
+
+/* ================= 6. 附属人员扫码补录 ================= */
 t('附属人员补录：扫对方个人二维码直接识别，列表区分随行/后台补录', async () => {
   seedBase();
   setNow(TODAY, '10:00');
@@ -418,7 +568,7 @@ t('扫码补录：可删除后台补录，现场随行不可删', async () => {
   assertEqual(rmOnsite.code, appCode.LOGIC, '不允许删除原签到记录中的随行人员');
 });
 
-/* ================= 6. 边界 ================= */
+/* ================= 7. 边界 ================= */
 t('场地管理：不存在的预约/签到记录给出明确错误', async () => {
   seedBase();
   setNow(TODAY, '18:06');
@@ -457,7 +607,62 @@ t('场地管理：签到后原签到记录仍保持既有结构（向后兼容�
   assertEqual(mock.dump(config.COLLECTION.reservation_records)[0].status, 'checked_in', '原有流水表同步');
 });
 
-/* ================= 7. 入口与页面注册 ================= */
+/* ================= 8. 管理员提前签到 ================= */
+t('管理员提前签到：前一晚 21:00 起可后台签到，扫码入口仍按原窗口', async () => {
+  seedBase();
+  setNow(TODAY, '21:30');
+  const b1 = await book('stu_A', { date: TOMORROW, slot_key: '1820_1930', venue_key: 'badminton#1' });
+  const b2 = await book('stu_B', { date: TOMORROW, slot_key: '1820_1930', venue_key: 'badminton#2' });
+
+  mock.setOpenId('adm_1');
+
+  // 20:59：还没到前一晚 21:00，管理员同样不能签到
+  setNow(TODAY, '20:59');
+  const tooEarly = await call('venue_manage/checkin', { res_id: b1.res_id });
+  assertEqual(tooEarly.code, appCode.LOGIC, '未到前一晚 21:00 管理员不可签到');
+  assert(/21:00/.test(tooEarly.msg), '提示应说明前一晚 21:00 规则');
+
+  // 21:00：管理员可对次日场次执行后台签到
+  setNow(TODAY, '21:00');
+  const ok = await call('venue_manage/checkin', { res_id: b1.res_id });
+  assertEqual(ok.code, 200, '21:00 起管理员可签到次日场次');
+
+  const rec = mock.dump(config.COLLECTION.checkin_records).filter((r) => r._id === b1.res_id)[0];
+  assertEqual(rec.checkin_source, 'admin_portal', '签到记录应标记后台签到');
+  assertEqual(rec.early_checkin, true, '应标记提前签到');
+  assertEqual(rec.admin_name, '管理员甲', '应记录操作管理员');
+  assertEqual(rec.checkin_time, Date.now(), '签到时间正常留存');
+
+  const log = mock.dump(config.COLLECTION.operation_logs).filter((x) => x.action === 'checkin').pop();
+  assertEqual(log.detail.checkin_source, 'admin_portal', '操作日志应带来源');
+  assertEqual(log.detail.early_checkin, true, '操作日志应标记提前签到');
+
+  const detail = await call('venue_manage/reservation_detail', { res_id: b1.res_id });
+  assertEqual(detail.data.checkin_source, 'admin_portal');
+  assertEqual(detail.data.early_checkin, true);
+
+  // 扫码确认入口（admin/checkin）不享受管理员特权
+  const scanPath = await call('admin/checkin', { res_id: b2.res_id, slot_key: '1820_1930' });
+  assertEqual(scanPath.code, appCode.LOGIC, '扫码确认入口仍按开场前 15 分钟');
+});
+
+t('管理员提前签到：后台签到候选列表从 21:00 起可签到', async () => {
+  seedBase();
+  setNow(TODAY, '21:30');
+  await book('stu_A', { date: TOMORROW, slot_key: '1820_1930', venue_key: 'badminton#3' });
+
+  mock.setOpenId('adm_1');
+  setNow(TODAY, '20:59');
+  const p1 = await call('venue_manage/pending_list', { date: TOMORROW });
+  assertEqual(p1.data.list[0].can_checkin, false, '21:00 前不可签到');
+  assertEqual(p1.data.list[0].state_text, '未到签到时间');
+
+  setNow(TODAY, '21:00');
+  const p2 = await call('venue_manage/pending_list', { date: TOMORROW });
+  assertEqual(p2.data.list[0].can_checkin, true, '21:00 后管理员可签到');
+});
+
+/* ================= 9. 入口与页面注册 ================= */
 t('场地管理：页面已注册，管理后台入口存在且页面有权限兜底', async () => {
   const mp = path.join(ROOT, 'miniprogram');
   const appJson = JSON.parse(fs.readFileSync(path.join(mp, 'app.json'), 'utf8'));
@@ -474,4 +679,15 @@ t('场地管理：页面已注册，管理后台入口存在且页面有权限�
 
   const pageJs = fs.readFileSync(path.join(mp, 'pages/admin/venue-manage/venue-manage.js'), 'utf8');
   assert(pageJs.indexOf('role < 2') >= 0, '页面需保留非管理员兜底拦截');
+
+  assert(
+    appJson.pages.indexOf('pages/admin/venue-manage-detail/venue-manage-detail') >= 0,
+    'app.json 需注册签到详情页'
+  );
+  assert(pageJs.indexOf('venue-manage-detail') >= 0, '列表需可跳转签到详情');
+  const detailJs = fs.readFileSync(
+    path.join(mp, 'pages/admin/venue-manage-detail/venue-manage-detail.js'),
+    'utf8'
+  );
+  assert(detailJs.indexOf('role < 2') >= 0, '详情页需保留非管理员兜底拦截');
 });

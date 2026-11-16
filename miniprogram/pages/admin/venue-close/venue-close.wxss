@@ -6,6 +6,9 @@
 
 .court {
   width: 21%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   background: #eaf6fd;
   color: #3557F2;
   border-radius: 12rpx;
@@ -38,8 +41,125 @@
   margin: 4rpx 0 16rpx;
 }
 
+/* ---------------- 一键全部闭馆 / 一键全部恢复 ---------------- */
+
+/* 两个按钮并列等宽；文字较多，压缩左右内边距保证完整显示 */
+.batch-actions {
+  gap: 16rpx;
+}
+
+.batch-act-btn {
+  font-size: 28rpx !important;
+  padding-left: 8rpx !important;
+  padding-right: 8rpx !important;
+}
+
+/* ---------------- 闭馆方式选择弹窗 ---------------- */
+
+.sheet-mask {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 900;
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 901;
+  background: #ffffff;
+  border-radius: 32rpx 32rpx 0 0;
+  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+
+.sheet-bar {
+  width: 64rpx;
+  height: 8rpx;
+  border-radius: 4rpx;
+  background: #e6e8ec;
+  margin: 16rpx auto 0;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx 32rpx 8rpx;
+}
+
+.sheet-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #222222;
+}
+
+.sheet-close {
+  font-size: 26rpx;
+  color: #999999;
+}
+
+.sheet-body {
+  padding: 12rpx 32rpx 24rpx;
+}
+
+.sheet-tip {
+  font-size: 20rpx;
+  line-height: 1.5;
+  color: #b0b6c0;
+  margin: 4rpx 0 20rpx;
+  text-align: center;
+}
+
+/* 闭馆方式选项：整行可点 */
+.mode-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 28rpx 24rpx;
+  border-radius: 16rpx;
+  background: #f7f8fa;
+  margin-bottom: 16rpx;
+}
+
+.mode-option:last-child {
+  margin-bottom: 0;
+}
+
+.mode-option-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #222222;
+}
+
+.mode-option-desc {
+  font-size: 22rpx;
+  color: #9aa0a6;
+  margin-top: 6rpx;
+  line-height: 1.5;
+}
+
+.mode-option-arrow {
+  font-size: 36rpx;
+  color: #c0c4cc;
+  margin-left: 16rpx;
+}
+
+/* 场地卡片上的批量闭馆日期 */
+.closed-dates {
+  font-size: 18rpx;
+  color: #c0706c;
+  margin-top: 2rpx;
+}
+
 .op-btn {
-  margin-top: 12rpx;
+  margin-top: auto;
+  padding-top: 12rpx;
   font-size: 22rpx;
   text-decoration: underline;
 }

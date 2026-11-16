@@ -20,11 +20,13 @@ const ACTION_TEXT = {
   edit_student: '修改学生',
   close_venue: '闭馆',
   open_venue: '恢复开放',
+  batch_close_date: '一键批量永久闭馆',
   edit_notice: '修改公告',
   delete_notice: '删除公告',
   set_config: '修改配置',
   activity_pic: '更换活动图',
   checkin: '签到',
+  depart: '后台退场',
 };
 
 Page({

@@ -1,0 +1,129 @@
+/* 联系客服：浅色卡片 + 品牌蓝 */
+
+.hero {
+  text-align: center;
+  padding: 44rpx 32rpx 40rpx;
+}
+
+.hero-icon {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 50%;
+  background: #eaf0ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 24rpx;
+}
+
+.hero-title {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #222;
+}
+
+.hero-text {
+  margin-top: 14rpx;
+  font-size: 26rpx;
+  line-height: 1.7;
+  color: #6b7280;
+}
+
+.qq-card {
+  text-align: center;
+  padding: 40rpx 32rpx 36rpx;
+}
+
+.qq-label {
+  font-size: 24rpx;
+  color: #8b93a1;
+  letter-spacing: 1rpx;
+}
+
+.qq-num {
+  display: block;
+  margin: 18rpx 0 10rpx;
+  font-size: 60rpx;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 2rpx;
+  color: #3557f2;
+  word-break: break-all;
+}
+
+.qq-tip {
+  font-size: 22rpx;
+  color: #a8aeb8;
+  margin-bottom: 28rpx;
+}
+
+.qq-empty {
+  padding: 28rpx 0 10rpx;
+  font-size: 30rpx;
+  color: #98a0ab;
+}
+
+.tips-card {
+  padding: 30rpx 32rpx;
+}
+
+.tips-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 16rpx;
+}
+
+.tips-line {
+  font-size: 25rpx;
+  line-height: 1.8;
+  color: #6b7280;
+}
+
+/* 管理员设置：浅蓝虚线卡片，与普通内容区分 */
+.admin-card {
+  background: #f8faff;
+  border: 1rpx dashed #c9d7ff;
+  box-shadow: none;
+}
+
+.admin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+
+.admin-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+.admin-badge {
+  flex-shrink: 0;
+  padding: 4rpx 12rpx;
+  border-radius: 8rpx;
+  background: #e3f2fc;
+  color: #3557f2;
+  font-size: 20rpx;
+}
+
+.admin-sub {
+  margin-top: 8rpx;
+  margin-bottom: 22rpx;
+  font-size: 22rpx;
+  line-height: 1.6;
+  color: #8b93a1;
+}
+
+.admin-card .form-item {
+  margin-bottom: 22rpx;
+}
+
+.admin-card .form-input {
+  box-sizing: border-box;
+  height: 84rpx;
+  background: #ffffff;
+  border: 1rpx solid #dbe4ff;
+}

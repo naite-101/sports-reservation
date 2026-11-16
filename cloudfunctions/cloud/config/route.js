@@ -49,8 +49,11 @@ module.exports = {
   // ---------- 场地管理（我的 → 管理后台 → 场地管理；所有管理员 role>=2 默认可用） ----------
   // 后台签到 / 签到人员信息 / 附属人员补录 / 签到现场拉黑，均为新增路由，原有 admin/* 与 blacklist/* 不变。
   'venue_manage/checkin_list': { controller: 'venue_manage_controller', action: 'checkinList', role: 2 },
+  'venue_manage/court_board': { controller: 'venue_manage_controller', action: 'courtBoard', role: 2 },
+  'venue_manage/reservation_detail': { controller: 'venue_manage_controller', action: 'reservationDetail', role: 2 },
   'venue_manage/pending_list': { controller: 'venue_manage_controller', action: 'pendingList', role: 2 },
   'venue_manage/checkin': { controller: 'venue_manage_controller', action: 'checkin', role: 2 },
+  'venue_manage/depart': { controller: 'venue_manage_controller', action: 'depart', role: 2 },
   'venue_manage/companion_scan': { controller: 'venue_manage_controller', action: 'companionScan', role: 2 },
   'venue_manage/companion_remove': { controller: 'venue_manage_controller', action: 'companionRemove', role: 2 },
   'venue_manage/block_user': { controller: 'venue_manage_controller', action: 'blockUser', role: 2 },
@@ -63,6 +66,10 @@ module.exports = {
 
   // ---------- 场地闭馆 / 系统日志 ----------
   'venue/close': { controller: 'venue_controller', action: 'close', role: 3 },
+  'venue/batch_close': { controller: 'venue_controller', action: 'batchCloseDate', role: 3 },
+  // 定时时段闭馆 / 一键恢复所有闭馆（与批量永久闭馆同级，仅超管）
+  'venue/batch_close_timed': { controller: 'venue_controller', action: 'batchCloseTimed', role: 3 },
+  'venue/recover_all': { controller: 'venue_controller', action: 'recoverAll', role: 3 },
   'venue/close_list': { controller: 'venue_controller', action: 'closeList', role: 3 },
   'log/list': { controller: 'log_controller', action: 'list', role: 3 },
 
@@ -81,9 +88,15 @@ module.exports = {
   'config/activity_pic': { controller: 'config_controller', action: 'activityPic', role: 3 },
   'message/subscribe': { controller: 'message_controller', action: 'subscribe', role: 1 },
 
+  // ---------- 联系客服（全局单条配置：客服 QQ；仅超管/人事可改，role>=3） ----------
+  'support/customer_qq': { controller: 'support_controller', action: 'getQQ', role: 0 },
+  'support/customer_qq_set': { controller: 'support_controller', action: 'setQQ', role: 3 },
+
   // ---------- 定时任务（由触发器/密钥触发，不走鉴权） ----------
   'job/expire': { controller: 'job_controller', action: 'expire', role: 0 },
   'job/notify': { controller: 'job_controller', action: 'notify', role: 0 },
+  // 场地定时闭馆到期解除（独立触发器 gymreserve-venue-release；expire 内也会兜底跑一次）
+  'job/venue_release': { controller: 'job_controller', action: 'venueRelease', role: 0 },
 
   // ---------- 云端冒烟测试（受 job_secret 保护，application 中特判） ----------
   'smoke/run': { controller: 'smoke_controller', action: 'run', role: 0 },

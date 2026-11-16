@@ -83,6 +83,10 @@ Page({
     wx.navigateTo({ url: '/pages/about/about' });
   },
 
+  goSupport() {
+    wx.navigateTo({ url: '/pages/support/support' });
+  },
+
   goAdmin() {
     if (this.data.role < 2) {
       wx.showToast({ title: '无管理权限', icon: 'none' });
