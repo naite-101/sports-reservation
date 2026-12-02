@@ -1,4 +1,10 @@
 /**
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
+/**
  * 云函数调用统一封装：wx.cloud.callFunction({name:'cloud', data:{route, ...params}})
  */
 function call(route, data = {}, options = {}) {

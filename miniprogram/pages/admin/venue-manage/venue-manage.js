@@ -1,4 +1,10 @@
 /**
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
+/**
  * 场地管理（管理后台）—— 场位看板
  * 入口：我的 → 管理后台 → 场地管理（所有管理员默认可见，普通用户无入口）
  *

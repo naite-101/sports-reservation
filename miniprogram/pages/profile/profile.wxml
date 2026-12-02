@@ -1,3 +1,9 @@
+<!--
+  体育馆预约微信小程序（gymreserve）
+  @author  NaiTe
+  @github  https://github.com/naite-101
+  @gitee   https://gitee.com/TSGU-OSC
+-->
 <view class="container">
   <!-- 骨架占位：ready=false（确认渲染前）时显示，避免异步接口返回前表单闪现/空白 -->
   <view class="skeleton" wx:if="{{!ready}}">

@@ -1,4 +1,10 @@
 /**
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
+/**
  * 小程序端通用工具（设备本地时间，东八区）
  */
 function pad2(n) {

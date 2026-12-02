@@ -1,4 +1,10 @@
 /**
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
+/**
  * 防刷限流（纯服务端、无感）：不引入人机验证码，靠「窗口冷却」拦截脚本高频刷预约。
  *
  * 设计说明：

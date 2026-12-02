@@ -1,4 +1,10 @@
 /**
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
+/**
  * support 业务逻辑：联系客服（全局单条配置：客服 QQ）
  *
  * 增量说明：本文件为新增文件，复用现有 configs 集合（_id = key，单条记录），

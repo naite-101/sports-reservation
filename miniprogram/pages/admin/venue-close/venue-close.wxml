@@ -1,3 +1,9 @@
+<!--
+  体育馆预约微信小程序（gymreserve）
+  @author  NaiTe
+  @github  https://github.com/naite-101
+  @gitee   https://gitee.com/TSGU-OSC
+-->
 <view class="container">
   <!-- 一键全部闭馆 / 一键全部恢复：仅超级管理员可见，作用于全部场馆 -->
   <view class="card" wx:if="{{role >= 3}}">

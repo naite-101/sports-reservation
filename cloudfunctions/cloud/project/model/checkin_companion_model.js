@@ -1,4 +1,10 @@
 /**
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
+/**
  * checkin_companions 附属人员补录表（场地管理后台扫码补录，与签到记录 1:N）
  *
  * 设计说明（增量开发）：

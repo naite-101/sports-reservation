@@ -1,4 +1,10 @@
 /**
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
+/**
  * student_slot_locks 学生时段锁表（★并发核心兜底）
  * _id = `${student_openid}_${date}_${slot_key}` 组合主键天然唯一，
  * 保证「同一学生同一时段只约 1 个场地」，不依赖控制台手动建唯一索引。

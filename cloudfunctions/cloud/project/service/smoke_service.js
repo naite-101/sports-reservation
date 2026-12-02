@@ -1,4 +1,10 @@
 /**
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
+/**
  * 云端冒烟测试服务（smoke/run 专用，受 job_secret 保护）
  * 目的：在「真实云端环境」验证部署完整性，而非本地 mock。
  * 覆盖：

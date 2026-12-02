@@ -1,4 +1,10 @@
 /**
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
+/**
  * reservation 业务逻辑：预约事务（先到先得不超约）/取消/场地状态
  */
 const BaseService = require('./base_service.js');

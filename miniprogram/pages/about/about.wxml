@@ -1,11 +1,16 @@
+<!--
+  体育馆预约微信小程序（gymreserve）
+  @author  NaiTe
+  @github  https://github.com/naite-101
+  @gitee   https://gitee.com/TSGU-OSC
+-->
 <view class="container">
-  <!-- 顶部品牌区：Logo + 标题 + 版本号 -->
+  <!-- 顶部品牌区：Logo + 标题 -->
   <view class="brand">
     <view class="brand-logo">
       <image class="brand-logo-img" src="/images/gym-logo.jpg" mode="aspectFit" />
     </view>
     <view class="brand-title">中德校体育馆预约系统</view>
-    <view class="brand-version">{{version}}</view>
   </view>
 
   <!-- 功能入口列表 -->

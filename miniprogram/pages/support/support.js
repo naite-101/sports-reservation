@@ -1,4 +1,10 @@
 /**
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
+/**
  * 联系客服：展示客服 QQ（长按可复制）；超管/人事可在本页修改，保存后全局生效
  */
 const request = require('../../utils/request.js');

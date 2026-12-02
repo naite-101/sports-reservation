@@ -1,4 +1,10 @@
 /**
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
+/**
  * 场地管理（管理后台）业务逻辑
  *
  * 增量开发说明：本文件为新增文件，不修改原有签到/黑名单服务的既有逻辑。

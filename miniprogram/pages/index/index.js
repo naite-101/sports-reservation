@@ -1,5 +1,12 @@
+/**
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
 const request = require('../../utils/request.js');
 const util = require('../../utils/util.js');
+const noticeRead = require('../../utils/notice_read.js');
 
 Page({
   data: {
@@ -80,14 +87,20 @@ Page({
     } catch (e) {}
 
     // 首页公告区（最近 3 条，带已读/未读与中文日期；会话内 60 秒缓存减少重复请求）
+    // 注意：缓存只缓存公告本体，读状态每次都用 noticeRead.merge 兜一遍，
+    // 否则「公告页已读 → 返回首页」会命中最开始那份未读缓存，两处状态打架。
     try {
       const nNow = Date.now();
       if (this._noticeCache && nNow - this._noticeCacheAt < 60000) {
-        this.setData({ noticeList: this._noticeCache });
+        const cachedList = noticeRead.merge(this._noticeCache);
+        this._noticeCache = cachedList;
+        this.setData({ noticeList: cachedList });
       } else {
         const noticeListRes = await request.call('notice/list', { page: 1, size: 3 }, { silent: true });
-        const noticeList = ((noticeListRes && noticeListRes.list) || []).map((n) =>
-          Object.assign({}, n, { dateText: util.timestamp2TimeCn(n.publish_time) })
+        const noticeList = noticeRead.merge(
+          ((noticeListRes && noticeListRes.list) || []).map((n) =>
+            Object.assign({}, n, { dateText: util.timestamp2TimeCn(n.publish_time) })
+          )
         );
         this._noticeCache = noticeList;
         this._noticeCacheAt = nNow;
@@ -267,6 +280,8 @@ Page({
   },
 
   goNotice() {
+    // 进公告页前让缓存失效：返回首页时重新拉一次，避免「更多」里读过的公告在首页仍是旧状态
+    this._noticeCacheAt = 0;
     wx.navigateTo({ url: '/pages/notice/notice' });
   },
 
@@ -274,9 +289,10 @@ Page({
     const id = e.currentTarget.dataset.id;
     if (id) {
       // 本地乐观更新：点击即标记已读，返回首页立即显示「已读」（后端 notice/read 仍会云端落库）
-      const noticeList = this.data.noticeList.map((it) =>
-        it._id === id ? Object.assign({}, it, { is_read: true }) : it
-      );
+      noticeRead.markRead(id);
+      const noticeList = noticeRead.merge(this.data.noticeList);
+      // 同步写回缓存，避免 onShow 命中缓存时把「已读」又刷回「未读」
+      this._noticeCache = noticeList;
       this.setData({ noticeList: noticeList });
       wx.navigateTo({ url: '/pages/notice/notice?id=' + id });
     }

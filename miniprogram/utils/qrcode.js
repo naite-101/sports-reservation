@@ -1,4 +1,10 @@
 /**
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
+/**
  * 内嵌精简版二维码生成器（基于 Kazuhiko Arase 的 qrcode-generator 算法，MIT License）
  * 无 npm 依赖，canvas 自绘。支持 byte 模式 + ECC L/M，版本 1~10。
  */

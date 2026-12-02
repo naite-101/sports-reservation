@@ -1,5 +1,12 @@
+/**
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
 const request = require('../../utils/request.js');
 const util = require('../../utils/util.js');
+const noticeRead = require('../../utils/notice_read.js');
 
 Page({
   data: {
@@ -20,8 +27,11 @@ Page({
   async loadList() {
     try {
       const data = await request.call('notice/list', { page: this.data.page, size: 20 }, { silent: true });
-      const list = (data.list || []).map((n) =>
-        Object.assign({}, n, { timeText: util.timestamp2Time(n.publish_time, 'Y-M-D h:m') })
+      // 合并本会话已读：服务端偶发延迟/失败时，也不会把刚读过的公告打回「未读」
+      const list = noticeRead.merge(
+        (data.list || []).map((n) =>
+          Object.assign({}, n, { timeText: util.timestamp2Time(n.publish_time, 'Y-M-D h:m') })
+        )
       );
       this.setData({
         list: this.data.page === 1 ? list : this.data.list.concat(list),
@@ -39,15 +49,11 @@ Page({
         detail: Object.assign({}, detail, { timeText: util.timestamp2Time(detail.publish_time, 'Y-M-D h:m') }),
       });
       wx.setNavigationBarTitle({ title: detail.title || '公告详情' });
-      // 标记已读：静默调用，失败不影响详情展示；成功后同步列表该条 is_read
-      request.call('notice/read', { notice_id: id }, { silent: true })
-        .then(() => {
-          const list = this.data.list.map((it) =>
-            it._id === id ? Object.assign({}, it, { is_read: true }) : it
-          );
-          this.setData({ list: list });
-        })
-        .catch(() => {});
+      // 详情已展示即视为已读：本地先记（首页/列表立刻同步），云端 notice/read 负责落库。
+      // 先记再请求，避免用户秒返回时首页还没收到已读事件、又显示「未读」。
+      noticeRead.markRead(id);
+      this.setData({ list: noticeRead.merge(this.data.list) });
+      request.call('notice/read', { notice_id: id }, { silent: true }).catch(() => {});
     } catch (e) {
       // ignore
     }

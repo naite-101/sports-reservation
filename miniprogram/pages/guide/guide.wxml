@@ -1,3 +1,9 @@
+<!--
+  体育馆预约微信小程序（gymreserve）
+  @author  NaiTe
+  @github  https://github.com/naite-101
+  @gitee   https://gitee.com/TSGU-OSC
+-->
 <view class="container">
   <!-- 馆内预约须知 -->
   <view class="card">
@@ -5,15 +11,14 @@
       <line-icon custom-class="title-icon" name="rules" size="32rpx" />馆内预约须知
     </view>
     <view class="rule">1. 每日 21:00 前预约当天场次，21:00 后预约次日场次。</view>
-    <view class="rule">2. 因假期、比赛、场地借用导致闭馆再开时，预约时间统一为 21:30。</view>
-    <view class="rule">3. 预约即预约整个场地，请确保乒乓球和羽毛球人数合理（大于 1 人）；乒乓球场地最大入场 4 人，羽毛球场地最大入场 6 人。</view>
-    <view class="rule rule-highlight">4. 开场前 1 小时后无法退场；开场后预约无法退场；开场后超 10 分钟无法退场；开场前预约、于开场时到开场后 10 分钟之间退场者，允许退场并拉黑 7 天。</view>
-    <view class="rule">5. 预约者入场时在前台出示「个人二维码」，工作人员扫码后完成签到。</view>
-    <view class="rule">6. 随预约者一同参加羽毛球/乒乓球运动的同学为附属人员，入场也需出示「个人二维码」并告知前台预约者的场次号。</view>
-    <view class="rule rule-highlight">7. 场次开始后 10 分钟内未签到，场地可被其他同学再次预约：若被再约则立即清除你的预约记录并拉黑 10 天；若无人再约则可能被管理员拉黑 30 天，请尽快签到。</view>
-    <view class="rule">8. 预约失败且仍想预约，可留意开场 10 分钟后是否有可用场次，见下方《预约时间表》。</view>
-    <view class="rule">9. 每人每天只能参加相同馆类一次，计次含预约数量与参与的附属人员数量。</view>
-    <view class="rule">10. 提前离场需告知工作人员，由工作人员安排退场，方便其他同学再次使用。</view>
+    <view class="rule">2. 预约即预约整个场地，请确保乒乓球和羽毛球人数合理（大于 1 人）；乒乓球场地最大入场 4 人，羽毛球场地最大入场 6 人。</view>
+    <view class="rule rule-highlight">3. 开场前 1 小时后无法退场；开场后预约无法退场；开场后超 10 分钟无法退场；开场前预约、于开场时到开场后 10 分钟之间退场者，允许退场并拉黑 7 天。</view>
+    <view class="rule">4. 预约者入场时在前台出示「个人二维码」，工作人员扫码后完成签到。</view>
+    <view class="rule">5. 随预约者一同参加羽毛球/乒乓球运动的同学为附属人员，入场也需出示「个人二维码」并告知前台预约者的场次号。</view>
+    <view class="rule rule-highlight">6. 场次开始后 10 分钟内未签到，场地可被其他同学再次预约：若被再约则立即清除你的预约记录并拉黑 10 天；若无人再约则可能被管理员拉黑 30 天，请尽快签到。</view>
+    <view class="rule">7. 预约失败且仍想预约，可留意开场 10 分钟后是否有可用场次，见下方《预约时间表》。</view>
+    <view class="rule">8. 每人每天只能参加相同馆类一次，计次含预约数量与参与的附属人员数量。</view>
+    <view class="rule">9. 提前离场需告知工作人员，由工作人员安排退场，方便其他同学再次使用。</view>
   </view>
 
   <!-- 馆内规章制度 -->

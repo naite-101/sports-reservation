@@ -1,2 +1,8 @@
+/*
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
 /* 系统日志页已使用 TDesign 组件（t-tag / t-empty），
    布局样式复用全局 app.wxss，无需额外页面样式。 */

@@ -130,8 +130,9 @@ flowchart TB
 | route | controller@action | role | 说明 |
 |---|---|---|---|
 | `notice/latest` | notice_controller@latest | 0 | 最新一条公告（进入弹窗） |
-| `notice/list` | notice_controller@list | 0 | 公告列表 |
+| `notice/list` | notice_controller@list | 0 | 公告列表；登录用户附带每条 `is_read` |
 | `notice/detail` | notice_controller@detail | 0 | 公告详情 |
+| `notice/read` | notice_controller@read | 1 | 标记公告已读（幂等，写 `notice_read`） |
 
 #### 2.2.5 admin 签到 / 签到记录
 

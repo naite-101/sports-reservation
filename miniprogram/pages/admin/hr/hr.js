@@ -1,3 +1,9 @@
+/**
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
 const request = require('../../../utils/request.js');
 
 const ROLE_TEXT = { 1: '学生', 2: '普通管理员', 3: '超级管理员', 4: '人事管理员' };

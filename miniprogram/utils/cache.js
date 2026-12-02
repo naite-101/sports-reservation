@@ -1,4 +1,10 @@
 /**
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
+/**
  * 轻量缓存工具：storage 持久化 + 内存 Map 双层缓存
  *
  * ⚠️ 安全红线：本缓存【仅用于提升体验、消除页面闪现/抖动】，

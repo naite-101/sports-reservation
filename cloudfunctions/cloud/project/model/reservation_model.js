@@ -1,4 +1,10 @@
 /**
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
+/**
  * reservations 预约占用表（★并发核心）
  * _id = `${date}_${slot_key}_${venue_key}` 组合主键保证场地不超约
  */

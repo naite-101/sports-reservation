@@ -1,3 +1,9 @@
+/*
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
 /* 场地管理 · 签到详情
  * 视觉对齐「预约记录管理」：白色信息卡片 + 蓝色主操作 + 橙色拉黑
  */

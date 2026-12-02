@@ -1,3 +1,9 @@
+<!--
+  体育馆预约微信小程序（gymreserve）
+  @author  NaiTe
+  @github  https://github.com/naite-101
+  @gitee   https://gitee.com/TSGU-OSC
+-->
 <view class="container">
   <view class="banner">压测模式：多个真人同时点「抢」，抢同一场地，只有 1 人成功</view>
 

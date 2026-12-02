@@ -1,4 +1,10 @@
 /**
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
+/**
  * 本地 SVG 线性图标组件
  *
  * 通过 name 属性引用 /images/icons/ 下的同名 .svg 文件，

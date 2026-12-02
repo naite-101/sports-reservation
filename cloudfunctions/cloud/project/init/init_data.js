@@ -1,4 +1,10 @@
 /**
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
+/**
  * 初始化脚本：建集合 + 写入场馆32/场次6/默认配置 + 超管账号
  * 调用方式：云函数测试（云端）传入 { route: 'init/run', job_secret: '<JOB_SECRET>' }
  */

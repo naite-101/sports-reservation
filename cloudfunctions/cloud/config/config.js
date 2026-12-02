@@ -1,4 +1,10 @@
 /**
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
+/**
  * 全局配置：云环境、角色常量、集合名、场馆/场次常量、默认配置
  * 部署时必须填写 CLOUD_ID（与 miniprogram/config/config.js 保持一致）
  */

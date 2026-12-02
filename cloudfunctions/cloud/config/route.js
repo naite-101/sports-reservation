@@ -1,4 +1,10 @@
 /**
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
+/**
  * 路由表：route -> { controller, action, role }
  * role 为最小所需角色等级（数值越大权限越高）。
  * job/* 不走鉴权（由定时触发器或 JOB_SECRET 触发）；init/run 在 application 中特判。

@@ -1,3 +1,9 @@
+/*
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
 /* 动态二维码核销页：居中、留白、线性图标 */
 
 .qrcode-page {

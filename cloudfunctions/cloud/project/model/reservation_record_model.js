@@ -1,4 +1,10 @@
 /**
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
+/**
  * reservation_records 预约流水表（全状态，历史/查询依据）
  * _id 自动生成（每次预约唯一一条），用 res_id 字段关联占用表 reservations
  */

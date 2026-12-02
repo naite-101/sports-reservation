@@ -1,4 +1,10 @@
 /**
+ * 体育馆预约微信小程序（gymreserve）
+ * @author  NaiTe
+ * @github  https://github.com/naite-101
+ * @gitee   https://gitee.com/TSGU-OSC
+ */
+/**
  * 场地管理（管理后台）控制器：后台签到 / 签到人员 / 附属人员补录 / 拉黑
  */
 const BaseController = require('./base_controller.js');

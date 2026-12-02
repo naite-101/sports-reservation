@@ -33,6 +33,18 @@ gymreserve/
 
 ## 二、部署步骤（按顺序）
 
+> **本仓库已做过脱敏处理**：所有属于原作者的环境信息、AppID、联系方式都换成了占位符。
+> 直接克隆后必须按下表填成你自己的值，否则小程序连不上云开发（会报环境不存在 / 请求失败）。
+
+| 文件 | 占位符 | 要填成什么 |
+|------|--------|-----------|
+| `project.config.json` | `"appid": "touristappid"` | 你自己的小程序 AppID |
+| `miniprogram/config/config.js` | `CLOUD_ID: 'your-env-id'` | 你的云开发环境 ID |
+| `cloudfunctions/cloud/config/config.js` | `CLOUD_ID: 'your-env-id'` | 同上，两处必须一致 |
+| `cloudfunctions/cloud/config/config.js` | `INIT_ADMIN_OPENID` | 初始超级管理员的 openid |
+| `deploy-cloud.bat` | `C:\path\to\微信web开发者工具\cli.bat`、`your-env-id` | 本机开发者工具 CLI 路径、环境 ID |
+| `miniprogram/pages/developer/developer.js` | `your-wechat-id`、`your-qq` | 你想公开的联系方式（可留空） |
+
 ### 1. 填写云环境 ID（两处保持一致）
 
 - `miniprogram/config/config.js` 中的 `CLOUD_ID`
