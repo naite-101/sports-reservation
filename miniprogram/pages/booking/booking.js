@@ -23,6 +23,10 @@ Page({
     openTime: null,
     isToday: false,
     openReached: false,
+    // 20:00 起页面展示次日，但 21:30 前只可查看、不可提交
+    bookable: false,
+    bookableTimeText: '21:30',
+    displayFromText: '20:00',
     courts: [],
     selectedCourt: '',
     closedHint: '',
@@ -38,6 +42,54 @@ Page({
 
   onShow() {
     this.init();
+    this.startWatcher();
+  },
+
+  onHide() {
+    this.stopWatcher();
+  },
+
+  onUnload() {
+    this.stopWatcher();
+  },
+
+  async onPullDownRefresh() {
+    await this.init();
+    wx.stopPullDownRefresh();
+  },
+
+  /* ---------------- 跨时刻自动刷新 ---------------- */
+  // 20:00 展示次日、21:30 开放提交，这两个时刻都不需要用户手动操作：
+  // 页面每 30 秒静默查一次，日期变了整页刷新，只是解锁按钮就只改状态，不打断已选场地。
+  startWatcher() {
+    this.stopWatcher();
+    this._watchTimer = setInterval(() => this.checkRollover(), 30000);
+  },
+
+  stopWatcher() {
+    if (this._watchTimer) {
+      clearInterval(this._watchTimer);
+      this._watchTimer = null;
+    }
+  },
+
+  async checkRollover() {
+    if (this._checking) return;
+    this._checking = true;
+    try {
+      const d = await request.call('slot/list', {}, { silent: true });
+      if (!d || !d.date) return;
+      const nextBookable = d.bookable !== undefined ? !!d.bookable : !d.is_today;
+      if (d.date !== this.data.date) {
+        await this.init();
+      } else if (nextBookable !== this.data.bookable) {
+        this.setData({ bookable: nextBookable, openReached: nextBookable });
+      }
+    } catch (e) {
+      // 静默失败，下个周期再试
+    } finally {
+      this._checking = false;
+    }
   },
 
   async init() {
@@ -47,6 +99,8 @@ Page({
 
       const slotData = await request.call('slot/list', {}, { silent: true });
       const isToday = !!slotData.is_today;
+      // 兼容旧版云函数：没有 bookable 字段时退回「非今天即可提交」的原规则
+      const bookable = slotData.bookable !== undefined ? !!slotData.bookable : !isToday;
 
       // L-9：开放判定以服务端 slot/list 为准（is_today/date 已由服务器按开放时间算好），
       //      不再用设备本地时间判断（防本地时钟不准导致按钮误禁用）
@@ -55,7 +109,10 @@ Page({
         slots: slotData.slots,
         openTime: slotData.open_time,
         isToday: isToday,
-        openReached: !!slotData.date,
+        bookable: bookable,
+        bookableTimeText: slotData.bookable_time_text || '21:30',
+        displayFromText: slotData.display_from_text || '20:00',
+        openReached: bookable,
         activeSlotKey: slotData.slots.length ? slotData.slots[0].slot_key : '',
         loading: false,
       });
@@ -140,8 +197,11 @@ Page({
       wx.showToast({ title: '您已被限制预约', icon: 'none' });
       return;
     }
-    if (!this.data.openReached) {
-      wx.showToast({ title: '未到预约开放时间', icon: 'none' });
+    if (!this.data.bookable) {
+      wx.showToast({
+        title: '每天 ' + this.data.bookableTimeText + ' 开放预约',
+        icon: 'none',
+      });
       return;
     }
     const { date, activeSlotKey, selectedCourt } = this.data;

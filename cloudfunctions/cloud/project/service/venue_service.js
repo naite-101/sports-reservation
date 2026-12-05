@@ -54,13 +54,29 @@ class VenueService extends BaseService {
     return result;
   }
 
-  /** 可约日场次列表 + 开放时间（21:00 前约当天，21:00 后约次日） */
+  /**
+   * 可约日场次列表 + 开放时间
+   *
+   * 两个时刻分开：
+   *   展示日界 displayMin = openMin - DISPLAY_ADVANCE_MIN（默认 21:30 - 90min = 20:00）
+   *     到点后页面就切到次日，学生可以提前查看场次与空闲场地；
+   *   开放时刻 openMin（默认 21:30）
+   *     到点后才允许提交预约，之前 bookable=false。
+   */
   async slotList() {
     const open_time = await this.getOpenTime();
     const openMin = (Number(open_time.hour) || 0) * 60 + (Number(open_time.minute) || 0);
     const nowMin = timeUtil.nowMinutes();
-    const is_today = nowMin < openMin;
-    const date = is_today ? timeUtil.today() : timeUtil.tomorrow();
+
+    // 是否已到「可提交」时刻
+    const bookable = nowMin >= openMin;
+    // 是否已到「可查看次日」时刻
+    const advance = Number(config.DISPLAY_ADVANCE_MIN) || 0;
+    const displayMin = Math.max(0, openMin - advance);
+    const showTomorrow = nowMin >= displayMin;
+
+    const is_today = !showTomorrow;
+    const date = showTomorrow ? timeUtil.tomorrow() : timeUtil.today();
     const weekend = timeUtil.isWeekend(date);
     const slots = await TimeSlotModel.getAll({}, '*', { sort: 'asc' });
     const daySlots = slots
@@ -80,13 +96,17 @@ class VenueService extends BaseService {
       day_type: weekend ? 'weekend' : 'weekday',
       slots: daySlots,
       open_time: open_time,
+      // 新增：是否可提交 + 两个时刻的文案，前端据此提示与置灰按钮
+      bookable: bookable,
+      bookable_time_text: timeUtil.minToTime(openMin),
+      display_from_text: timeUtil.minToTime(displayMin),
     };
   }
 
   /** 开放时间配置 */
   async getOpenTime() {
     const cfg = await ConfigModel.getOne('open_time');
-    return cfg && cfg.value ? cfg.value : config.DEFAULT_OPEN_TIME;
+    return config.normalizeOpenTime(cfg && cfg.value);
   }
 
   /** 设置临时闭馆 / 恢复开放 */

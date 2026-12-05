@@ -30,7 +30,7 @@ CheckinRecordModel.DB_STRUCTURE = {
   admin_openid: 'string',
   admin_name: 'string',
   checkin_source: 'string', // admin_portal：场地管理后台手动签到；scan：扫码确认
-  early_checkin: 'boolean', // 早于「开场前 15 分钟」签到（管理员 21:00 特权）
+  early_checkin: 'boolean', // 早于「开场前 15 分钟」签到（管理员 21:30 特权）
   checkin_time: 'number',
   departed: 'boolean', // 管理员后台手动退场标记
   depart_time: 'number',

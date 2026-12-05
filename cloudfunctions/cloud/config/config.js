@@ -65,8 +65,13 @@ module.exports = {
     gym: { name: '健身房', count: 20, icon: '🏋️' },
   },
 
-  // 默认开放时间（前一天 21:00 开放次日）
-  DEFAULT_OPEN_TIME: { hour: 21, minute: 0 },
+  // 默认开放时间（前一天 21:30 开放次日）
+  DEFAULT_OPEN_TIME: { hour: 21, minute: 30 },
+
+  // 提前展示次日场次的分钟数（相对开放时刻）。
+  // 90 分钟 → 21:30 开放，则 20:00 起页面就切到次日，学生可提前查看场次与空闲场地；
+  // 但 21:30 之前只可看、不可提交，提交仍按 DEFAULT_OPEN_TIME 校验。
+  DISPLAY_ADVANCE_MIN: 90,
 
   // 自动拉黑天数（爽约固定 10 天）
   AUTO_BLACK_DAYS: 10,
@@ -83,8 +88,8 @@ module.exports = {
   // 签到窗口：场次开始前 N 分钟
   CHECKIN_BEFORE_MIN: 15,
 
-  // 管理员后台提前签到：场次「前一晚」该时刻（21:00）后即可签到，仅限场地管理后台手动签到
-  ADMIN_CHECKIN_PREV_MIN: 21 * 60,
+  // 管理员后台提前签到：场次「前一晚」该时刻（21:30）后即可签到，仅限场地管理后台手动签到
+  ADMIN_CHECKIN_PREV_MIN: 21 * 60 + 30,
 
   // 通用写接口限流：route -> 冷却窗口（毫秒）。同一 openid 同一接口在窗口内仅允许 1 次请求。
   // 用 anti_abuse 集合主键原子抢占实现，避免内存方案在多实例下失效。
@@ -104,4 +109,23 @@ module.exports = {
 
   // 订阅消息模板 ID（P1，可留空，结构如 { book_success: '', remind: '' }）
   SUBSCRIBE_TPL: {},
+
+  /**
+   * 开放时间容错：云开发控制台手工编辑时，value 有可能被存成 JSON 字符串
+   * （如 "{\"hour\":21,\"minute\":30}"）。此时直接读 .hour 会得到 undefined，
+   * openMin 被算成 0，等于「任何时间都能约次日」。这里统一解析成对象。
+   */
+  normalizeOpenTime(value) {
+    const fallback = { hour: 21, minute: 30 };
+    if (typeof value === 'string') {
+      try {
+        const parsed = JSON.parse(value);
+        if (parsed && typeof parsed === 'object') return parsed;
+      } catch (e) {
+        // 解析失败：退回默认开放时间
+      }
+      return fallback;
+    }
+    return value && typeof value === 'object' ? value : fallback;
+  },
 };

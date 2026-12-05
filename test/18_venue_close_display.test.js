@@ -129,7 +129,7 @@ function courtInBoard(res, key) {
 /* ================= 1. 状态同步（闭馆页卡片） ================= */
 t('排期闭馆：venue/list 返回「已闭馆」而非「开放中」，并带具体日期', async () => {
   seedBase();
-  setNow(TODAY, '21:20');
+  setNow(TODAY, '21:45');
   mock.setOpenId('sup_1');
   const b = await call('venue/batch_close', { date: TOMORROW });
   assertEqual(b.code, 200, '批量闭馆应成功');
@@ -173,7 +173,7 @@ t('临时闭馆 / 永久闭馆 / 过期临时闭馆：状态文案与红色标�
 
 t('恢复开放：同时清空排期闭馆，卡片回到「开放中」', async () => {
   seedBase();
-  setNow(TODAY, '21:20');
+  setNow(TODAY, '21:45');
   mock.setOpenId('sup_1');
   await call('venue/batch_close', { date: TOMORROW });
 
@@ -215,7 +215,7 @@ t('历史排期日期不再让卡片保持红色', async () => {
 /* ================= 2. 场地管理场位看板 ================= */
 t('场地管理：排期闭馆当天全部场位显示红色，并计入闭馆统计', async () => {
   seedBase();
-  setNow(TODAY, '21:20');
+  setNow(TODAY, '21:45');
   mock.setOpenId('sup_1');
   await call('venue/batch_close', { date: TOMORROW });
 
@@ -287,7 +287,7 @@ t('页面：闭馆卡片用统一状态文案，场地管理有红色闭馆样�
 
 t('场地管理：闭馆场位没有预约时也不会被误报为可签到', async () => {
   seedBase();
-  setNow(TODAY, '21:20');
+  setNow(TODAY, '21:45');
   mock.setOpenId('sup_1');
   await call('venue/batch_close', { date: TOMORROW });
 

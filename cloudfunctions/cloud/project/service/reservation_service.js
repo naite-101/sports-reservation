@@ -263,7 +263,7 @@ class ReservationService extends BaseService {
 
   async getOpenTime() {
     const cfg = await ConfigModel.getOne('open_time');
-    return cfg && cfg.value ? cfg.value : config.DEFAULT_OPEN_TIME;
+    return config.normalizeOpenTime(cfg && cfg.value);
   }
 }
 

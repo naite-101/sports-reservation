@@ -1,5 +1,5 @@
 /**
- * 临时 QA 回归脚本（需求变更：当天 21:00 前约当天，21:00 后约次日）
+ * 临时 QA 回归脚本（需求变更：当天 21:30 前约当天，21:30 后约次日）
  * 加载真实 time_util.js / venue_service.js / reservation_service.js，
  * 仅 mock 掉 DB 相关依赖，验证日期规则与边界。
  * 运行：node test/qa_tmp_date_rule.js
@@ -30,14 +30,14 @@ const realNowMinutes = timeUtil.nowMinutes;
 // 1) slotList 日期规则（真实 venue_service.slotList + mock getOpenTime / TimeSlotModel.getAll）
 const VenueService = require(path.join(ROOT, 'cloudfunctions/cloud/project/service/venue_service.js'));
 const TimeSlotModel = require(path.join(ROOT, 'cloudfunctions/cloud/project/model/time_slot_model.js'));
-VenueService.prototype.getOpenTime = async () => ({ hour: 21, minute: 0 });
+VenueService.prototype.getOpenTime = async () => ({ hour: 21, minute: 30 });
 TimeSlotModel.getAll = async () => [];
 
 const slotCases = [
   { nowMin: 0, expectDate: timeUtil.today(), expectIsToday: true, expectType: 'today' },
-  { nowMin: 1259, expectDate: timeUtil.today(), expectIsToday: true, expectType: 'today' },
-  { nowMin: 1260, expectDate: timeUtil.tomorrow(), expectIsToday: false, expectType: 'tomorrow' }, // 边界 21:00
-  { nowMin: 1261, expectDate: timeUtil.tomorrow(), expectIsToday: false, expectType: 'tomorrow' },
+  { nowMin: 1289, expectDate: timeUtil.today(), expectIsToday: true, expectType: 'today' },
+  { nowMin: 1290, expectDate: timeUtil.tomorrow(), expectIsToday: false, expectType: 'tomorrow' }, // 边界 21:30
+  { nowMin: 1291, expectDate: timeUtil.tomorrow(), expectIsToday: false, expectType: 'tomorrow' },
   { nowMin: 1439, expectDate: timeUtil.tomorrow(), expectIsToday: false, expectType: 'tomorrow' },
 ];
 for (const c of slotCases) {
@@ -52,7 +52,7 @@ for (const c of slotCases) {
 
 // 2) create() 日期校验（真实 reservation_service.create + mock getOpenTime）
 const ReservationService = require(path.join(ROOT, 'cloudfunctions/cloud/project/service/reservation_service.js'));
-ReservationService.prototype.getOpenTime = async () => ({ hour: 21, minute: 0 });
+ReservationService.prototype.getOpenTime = async () => ({ hour: 21, minute: 30 });
 const user = { info_completed: true, name: 'QA', student_no: 'N1' };
 const openId = 'openid_qa';
 const nowToday = timeUtil.today();
@@ -62,12 +62,12 @@ const createCases = [
   // [nowMin, date, expectReject(是否应被 NOT_OPEN_TIME 拒绝)]
   { nowMin: 0, date: nowToday, expectReject: false },      // 未到开放时刻 + 今天 → 放行
   { nowMin: 0, date: nowTomorrow, expectReject: true },    // 未到开放时刻 + 明天 → 拒绝
-  { nowMin: 1259, date: nowToday, expectReject: false },   // 20:59 + 今天 → 放行
-  { nowMin: 1259, date: nowTomorrow, expectReject: true }, // 20:59 + 明天 → 拒绝
-  { nowMin: 1260, date: nowToday, expectReject: true },    // 边界 21:00 + 今天 → 拒绝
-  { nowMin: 1260, date: nowTomorrow, expectReject: false },// 边界 21:00 + 明天 → 放行
-  { nowMin: 1261, date: nowToday, expectReject: true },    // 21:01 + 今天 → 拒绝
-  { nowMin: 1261, date: nowTomorrow, expectReject: false },// 21:01 + 明天 → 放行
+  { nowMin: 1289, date: nowToday, expectReject: false },   // 21:29 + 今天 → 放行
+  { nowMin: 1289, date: nowTomorrow, expectReject: true }, // 21:29 + 明天 → 拒绝
+  { nowMin: 1290, date: nowToday, expectReject: true },    // 边界 21:30 + 今天 → 拒绝
+  { nowMin: 1290, date: nowTomorrow, expectReject: false },// 边界 21:30 + 明天 → 放行
+  { nowMin: 1291, date: nowToday, expectReject: true },    // 21:31 + 今天 → 拒绝
+  { nowMin: 1291, date: nowTomorrow, expectReject: false },// 21:31 + 明天 → 放行
 ];
 for (const c of createCases) {
   test('create nowMin=' + c.nowMin + ' date=' + c.date + (c.expectReject ? ' → 拒绝(4102)' : ' → 放行(非4102)'), async () => {

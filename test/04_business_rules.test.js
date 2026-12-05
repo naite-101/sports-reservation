@@ -38,21 +38,24 @@ test('防重复唯一键 / 预约占用主键拼装：${date}_${slot_key}_${venu
   assertEqual(resId, '2026-10-27_1820_1930_badminton#3');
 });
 
-test('开放时间判断：前一天 21:00 起可约次日', () => {
+test('开放时间判断：前一天 21:30 起可约次日', () => {
   // 镜像 reservation_service.create 的公式
   const date = '2026-10-27';
-  const openTime = config.DEFAULT_OPEN_TIME; // {hour:21, minute:0}
+  const openTime = config.DEFAULT_OPEN_TIME; // {hour:21, minute:30}
   const openMin = (Number(openTime.hour) || 0) * 60 + (Number(openTime.minute) || 0);
-  assertEqual(openMin, 1260);
+  assertEqual(openMin, 1290);
   const openTs = timeUtil.dateMinuteToTimestamp(timeUtil.addDays(date, -1), openMin);
-  // openTs 应等于北京 2026-10-26 21:00
+  // openTs 应等于北京 2026-10-26 21:30
   const d = new Date(openTs + timeUtil.CN_OFFSET_MS);
-  assertEqual([d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), d.getUTCHours()], [2026, 10, 26, 21]);
-  // 20:59 未开放，21:00 已开放
+  assertEqual(
+    [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes()],
+    [2026, 10, 26, 21, 30]
+  );
+  // 21:29 未开放，21:30 已开放
   const before = openTs - 60 * 1000;
   const at = openTs;
-  assert(before < openTs, '20:59 应早于开放时刻');
-  assert(at >= openTs, '21:00 应已到开放时刻');
+  assert(before < openTs, '21:29 应早于开放时刻');
+  assert(at >= openTs, '21:30 应已到开放时刻');
 });
 
 test('签到窗口：场次开始前15分钟 ~ 场次结束（含边界）', () => {

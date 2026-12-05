@@ -58,9 +58,9 @@ function setup() {
 
 // 把「今天」设成一个固定的未来日期，让 create 走「约明天」分支
 function freezeToTonight() {
-  // 用真实明天作为可约日期；把系统时钟拨到「今天 21:30」（已过 open_time 21:00）
+  // 用真实明天作为可约日期；把系统时钟拨到「今天 21:45」（已过 open_time 21:30）
   const tomorrow = timeUtil.addDays(timeUtil.today(), 1);
-  const fakeNow = timeUtil.dateMinuteToTimestamp(timeUtil.today(), 21 * 60 + 30);
+  const fakeNow = timeUtil.dateMinuteToTimestamp(timeUtil.today(), 21 * 60 + 45);
   Date.now = () => fakeNow;
   return tomorrow;
 }

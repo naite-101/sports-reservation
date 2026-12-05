@@ -402,7 +402,7 @@ flowchart TB
 | `value` | any | 配置值（可为对象） |
 | `update_time` | number | 更新时间(ms) |
 
-- 默认 key：`open_time`（`{hour:21, minute:0}`）、`weekday_slots`/`weekend_slots`（P2 可改，默认见 §3.3）、`activity_pic`（活动图 fileID）、`subscribe_tpl`（订阅消息模板 ID 集合）。
+- 默认 key：`open_time`（`{hour:21, minute:30}`）、`weekday_slots`/`weekend_slots`（P2 可改，默认见 §3.3）、`activity_pic`（活动图 fileID）、`subscribe_tpl`（订阅消息模板 ID 集合）。
 
 ### 3.11 `qrcode_tokens` 动态二维码 token 表（防截图）
 
@@ -607,7 +607,8 @@ sequenceDiagram
     S->>C: reservation/create {date, slot_key, venue_key}
     C->>SV: create(openid, params)
     SV->>SV: 校验：已登录/已完善信息/未拉黑
-    SV->>SV: 校验：date==明天 且 now>=昨天21:00(开放时间)
+    SV->>SV: 校验：date==明天 且 now>=昨天21:30(开放时间)
+    Note over SV: 20:00 起 slot/list 即返回次日（bookable=false），仅可查看
     SV->>SV: 校验：场地该场次未闭馆（场次开始时间 ≥ closed_until 才放行）
     SV->>DB: runTransaction
     activate DB
@@ -910,7 +911,7 @@ graph LR
 
 **做什么**：
 1. 每个 model 定义 `CL`（集合名）+ `DB_STRUCTURE`（字段/类型/默认值）+ 枚举。
-2. 实现 `init_data.js`：创建 11 个集合；写入 `venues` 32 条（羽毛球6/乒乓球6/健身房20）、`time_slots` 6 条、`configs` 默认值（开放时间 21:00、场次、活动图占位）；写入 1 个超管账号（openid 由部署者手动填）。
+2. 实现 `init_data.js`：创建 11 个集合；写入 `venues` 32 条（羽毛球6/乒乓球6/健身房20）、`time_slots` 6 条、`configs` 默认值（开放时间 21:30、场次、活动图占位）；写入 1 个超管账号（openid 由部署者手动填）。
 3. **在云开发控制台为 `reservations` 创建组合唯一索引 `uniq_student_slot`（字段 `student_openid`+`date`+`slot_key`，唯一）**，并把步骤写入 README（因代码无法自动建唯一索引）。
 
 **验收标准**：
@@ -1086,7 +1087,7 @@ const VENUE_TYPES = {
 
 ## 10. 待明确事项
 
-1. **可预约日期范围**：规则"前一天 21:00 开放次日全部场次"。本设计按**仅可预约"明天"这一自然日**实现（每天 21:00 起可约次日）。若需支持"可选未来多天"，需客户确认——当前默认只约次日。
+1. **可预约日期范围**：规则"前一天 20:00 起可查看次日、21:30 开放提交"。本设计按**仅可预约"明天"这一自然日**实现（每天 21:30 起可约次日，20:00 起页面先展示次日）。若需支持"可选未来多天"，需客户确认——当前默认只约次日。
 2. **爽约拉黑的多条叠加/顺延规则**：同一学生若连续爽约，自动拉黑的 10 天是"顺延到期时间"还是"各条独立到期取最晚"。本设计按"顺延/取最晚到期时间"实现。
 3. **订阅消息模板 ID 与文案**（P1）：微信订阅消息需客户提供已申请的模板 ID，本设计预留 `configs.subscribe_tpl` 配置位，模板内容需客户确认。
 4. **超管/老师的初始 openid 录入方式**：首个超管/老师账号需人工在 `init_data.js` 或控制台填 openid，建议客户提供初始管理员微信号，避免"无门进入"。

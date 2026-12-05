@@ -29,8 +29,8 @@ const TYPE_ICON = {
 
 const EMPTY_SUMMARY = { total: 0, free: 0, booked: 0, remind: 0, closed: 0 };
 
-/** 预约开放时刻兜底（与 config.DEFAULT_OPEN_TIME 一致：21:00），实际以 config/open_time 配置为准 */
-const DEFAULT_OPEN_MIN = 21 * 60;
+/** 预约开放时刻兜底（与 config.DEFAULT_OPEN_TIME 一致：21:30），实际以 config/open_time 配置为准 */
+const DEFAULT_OPEN_MIN = 21 * 60 + 30;
 
 const WEEK_CN = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 
@@ -42,10 +42,10 @@ function weekLabelOf(date) {
 }
 
 /**
- * 业务日：过了开放时刻（默认 21:00）就把次日当作「今天」
- * 例：14 号 20:00 → 14 号；14 号 21:30 → 15 号
+ * 业务日：过了开放时刻（默认 21:30）就把次日当作「今天」
+ * 例：14 号 21:30 → 14 号；14 号 21:30 → 15 号
  * @param {number} nowTs  当前毫秒时间戳
- * @param {number} openMin 开放时刻（分钟数，默认 21:00 = 1260）
+ * @param {number} openMin 开放时刻（分钟数，默认 21:30 = 1290）
  */
 function businessDayOf(nowTs, openMin) {
   const open = Number.isFinite(openMin) ? openMin : DEFAULT_OPEN_MIN;
@@ -57,8 +57,8 @@ function businessDayOf(nowTs, openMin) {
 
 /**
  * 日期切换块：以业务日为锚点，取其滚动三天窗口
- *   未到 21:00 → [前天, 昨天, 今天]
- *   已过 21:00 → [昨天, 今天, 明天]
+ *   未到 21:30 → [前天, 昨天, 今天]
+ *   已过 21:30 → [昨天, 今天, 明天]
  * 只显示具体日期（11-14 周六），不显示「今天/明天」等相对说法。
  * 用可点区块替代原生日期滚轮——三天范围内滚轮每列只有 1~3 个可选值，几乎划不动。
  */
@@ -201,7 +201,7 @@ Page({
 
   /* ---------------- 日期范围（滚动三天窗口） ---------------- */
 
-  /** 配置只拉一次：场次列表 + 预约开放时刻（默认 21:00） */
+  /** 配置只拉一次：场次列表 + 预约开放时刻（默认 21:30） */
   async ensureConfig() {
     if (this.allSlots && this.allSlots.length) return;
     try {
@@ -217,15 +217,15 @@ Page({
     }
   },
 
-  /** 当前业务日：过了开放时刻（默认 21:00）即视为次日 */
+  /** 当前业务日：过了开放时刻（默认 21:30）即视为次日 */
   businessDay() {
     return businessDayOf(Date.now(), this.openMin);
   },
 
   /**
    * 刷新可选日期范围（滚动三天，以业务日为锚点）
-   *   未到 21:00 → 业务日 = 当天，窗口为 [D-2, D-1, D]
-   *   已过 21:00 → 业务日 = 次日，窗口为 [D, D+1, D+2]
+   *   未到 21:30 → 业务日 = 当天，窗口为 [D-2, D-1, D]
+   *   已过 21:30 → 业务日 = 次日，窗口为 [D, D+1, D+2]
    * 日期块只显示具体日期（如 11-14 周六）。
    * 首次进入默认落在窗口最后一天（即业务日），之后保持管理员已选日期。
    * @param {boolean} first 是否首次进入
@@ -369,7 +369,7 @@ Page({
   /* ---------------- 后台签到 ---------------- */
 
   openCheckin() {
-    // 后台签到只针对当日与次日预约（管理员可于场次前一晚 21:00 起提前签到）
+    // 后台签到只针对当日与次日预约（管理员可于场次前一晚 21:30 起提前签到）
     const today = util.today();
     const date = this.data.date;
     if (date < today || date > util.addDays(today, 1)) {

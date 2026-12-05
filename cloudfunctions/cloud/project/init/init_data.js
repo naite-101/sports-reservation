@@ -104,6 +104,22 @@ async function initConfigs() {
     if (!exist) {
       await ConfigModel.insert({ _id: it.key, key: it.key, value: it.value, update_time: now });
       done.push(it.key);
+      continue;
+    }
+    // 一次性升级：开放时间旧默认值为 21:00，当前为 21:30。
+    // 仅当线上仍是旧默认值时才迁移，管理员自定义过的其他时间不受影响。
+    if (
+      it.key === 'open_time' &&
+      exist.value &&
+      Number(exist.value.hour) === 21 &&
+      Number(exist.value.minute) === 0
+    ) {
+      await ConfigModel.insertOrUpdate(it.key, {
+        key: it.key,
+        value: it.value,
+        update_time: now,
+      });
+      done.push(it.key + '(21:00→21:30)');
     }
   }
   return done;

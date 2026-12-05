@@ -138,7 +138,7 @@ class SmokeService extends BaseService {
         college: '测试', info_completed: true, role: 1, status: 1, black_until: 0,
       };
       // 选一个明天开放的、且 start_min > 当前分钟 的场次（否则会被"已开始"拦截）
-      // 确定「现在允许预约的日期」：未到开放时刻(默认21:00)只能约今天，已过只能约明天
+      // 确定「现在允许预约的日期」：未到开放时刻(默认21:30)只能约今天，已过只能约明天
       const openTime = await new ReservationService().getOpenTime();
       const openMin = (Number(openTime.hour) || 0) * 60 + (Number(openTime.minute) || 0);
       const nowMin = timeUtil.nowMinutes();

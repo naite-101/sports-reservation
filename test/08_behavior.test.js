@@ -123,18 +123,18 @@ async function expectErr(fn, code, label) {
 }
 
 /* ================= 1. 预约时间窗 ================= */
-t('当天已结束的场次不可预约（20:00 约 18:20~19:30）', async () => {
+t('当天已结束的场次不可预约（21:29 约 18:20~19:30）', async () => {
   seedBase();
-  setNow(TODAY, '20:00');
+  setNow(TODAY, '21:29');
   const e = await expectErr(() => book('stu_A', { date: TODAY, slot_key: '1820_1930', venue_key: 'badminton#3' }),
     appCode.NOT_OPEN_TIME, '预约已结束场次');
   assert(mock.size(config.COLLECTION.reservations) === 0, '被拒后不应留下占用记录');
   assert(/开始|结束/.test(e.message), '提示语应说明场次已开始/结束，实际：' + e.message);
 });
 
-t('当天已开始未结束的场次不可预约（20:00 约 19:40~20:50）', async () => {
+t('当天已开始未结束的场次不可预约（21:29 约 19:40~20:50）', async () => {
   seedBase();
-  setNow(TODAY, '20:00');
+  setNow(TODAY, '21:29');
   await expectErr(() => book('stu_A', { date: TODAY, slot_key: '1940_2050', venue_key: 'pingpong#1' }),
     appCode.NOT_OPEN_TIME, '预约进行中的场次');
 });

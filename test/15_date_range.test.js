@@ -1,14 +1,14 @@
 /**
  * 15_date_range：场地管理后台「滚动三天窗口」测试
  *
- * 规则（21:00 为日界，过了 21 点就把次日当作"今天"）：
- *   14 号 00:00~21:00 → 12 / 13 / 14
- *   14 号 21:00~23:59 → 13 / 14 / 15
- *   15 号 00:00~21:00 → 13 / 14 / 15（延续）
- *   15 号 21:00~23:59 → 14 / 15 / 16
+ * 规则（21:30 为日界，过了 21:30 就把次日当作"今天"）：
+ *   14 号 00:00~21:30 → 12 / 13 / 14
+ *   14 号 21:30~23:59 → 13 / 14 / 15
+ *   15 号 00:00~21:30 → 13 / 14 / 15（延续）
+ *   15 号 21:30~23:59 → 14 / 15 / 16
  *
  * 覆盖：
- *  1) 窗口算法：21:00 前后、次日凌晨、跨月跨年；
+ *  1) 窗口算法：21:30 前后、次日凌晨、跨月跨年；
  *  2) 后端数据：窗口内三天都能查到该日期的预约 / 签到人员；
  *  3) 历史日期（前天）的已签到记录仍可见；
  *  4) 页面：日期块点击切换、无原生滚轮、越界拦截；
@@ -50,7 +50,7 @@ const BEFORE_YESTERDAY = timeUtil.addDays(TODAY, -2);
 /** 页面纯函数（日期窗口算法），带 Page stub 直接 require */
 global.Page = function () {};
 const pageMod = require(path.join(MP, 'pages/admin/venue-manage/venue-manage.js'));
-const OPEN_MIN = 21 * 60;
+const OPEN_MIN = 21 * 60 + 30;
 
 /** 构造某天某时刻的时间戳（本地时区） */
 function at(dateStr, hhmm) {
@@ -156,7 +156,7 @@ function seedReservation(date, slotKey, venueKey, openid, name, no, status) {
 const SLOT = '1820_1930';
 
 /* ================= 1. 窗口算法 ================= */
-t('三天窗口：21:00 前为 12/13/14，只显示具体日期', async () => {
+t('三天窗口：21:30 前为 12/13/14，只显示具体日期', async () => {
   const anchor = pageMod.businessDayOf(at('2026-11-14', '16:52'), OPEN_MIN);
   assertEqual(anchor, '2026-11-14', '16:52 业务日仍是当天');
 
@@ -173,9 +173,9 @@ t('三天窗口：21:00 前为 12/13/14，只显示具体日期', async () => {
   assertEqual(edge, '2026-11-14', '20:59 未跨日界');
 });
 
-t('三天窗口：21:00 后右移为 13/14/15', async () => {
-  const anchor = pageMod.businessDayOf(at('2026-11-14', '21:00'), OPEN_MIN);
-  assertEqual(anchor, '2026-11-15', '21:00 业务日切到次日');
+t('三天窗口：21:30 后右移为 13/14/15', async () => {
+  const anchor = pageMod.businessDayOf(at('2026-11-14', '21:30'), OPEN_MIN);
+  assertEqual(anchor, '2026-11-15', '21:30 业务日切到次日');
 
   const tabs = pageMod.buildDateTabs(anchor);
   assertEqual(tabs.map((x) => x.value), ['2026-11-13', '2026-11-14', '2026-11-15'], '应为 13/14/15');
@@ -209,7 +209,7 @@ t('三天窗口：跨月跨年正确进位', async () => {
   assertEqual(tabs.map((x) => x.value), ['2026-12-30', '2026-12-31', '2027-01-01']);
   assertEqual(tabs.map((x) => x.label), ['12-30 周三', '12-31 周四', '01-01 周五']);
 
-  const m = pageMod.businessDayOf(at('2026-11-30', '21:10'), OPEN_MIN);
+  const m = pageMod.businessDayOf(at('2026-11-30', '21:40'), OPEN_MIN);
   assertEqual(m, '2026-12-01', '跨月应进位');
   assertEqual(
     pageMod.buildDateTabs(m).map((x) => x.value),

@@ -39,11 +39,12 @@ test('角色常量与架构一致（老师/主席已合并为人事管理员 HR_
   assertEqual(config.ROLE.CHAIRMAN, undefined, 'CHAIRMAN 应已删除（合并进 HR_ADMIN）');
 });
 
-test('业务常量：二维码 20s / 爽约 10 天 / 签到前 15 分钟 / 开放 21:00', () => {
+test('业务常量：二维码 20s / 爽约 10 天 / 签到前 15 分钟 / 开放 21:30', () => {
   assertEqual(config.QR_TOKEN_EXPIRE, 20000);
   assertEqual(config.AUTO_BLACK_DAYS, 10);
   assertEqual(config.CHECKIN_BEFORE_MIN, 15);
-  assertEqual(config.DEFAULT_OPEN_TIME, { hour: 21, minute: 0 });
+  assertEqual(config.DEFAULT_OPEN_TIME, { hour: 21, minute: 30 });
+  assertEqual(config.ADMIN_CHECKIN_PREV_MIN, 21 * 60 + 30, '管理员提前签到时刻应同步为 21:30');
 });
 
 test('防脚本配置：预约/取消/二维码等写接口窗口冷却限流（无感人机验证替代）', () => {

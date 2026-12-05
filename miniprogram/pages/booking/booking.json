@@ -1,3 +1,4 @@
 {
-  "navigationBarTitleText": "选择场地"
+  "navigationBarTitleText": "选择场地",
+  "enablePullDownRefresh": true
 }

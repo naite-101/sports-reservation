@@ -54,7 +54,7 @@ function setup() {
 async function main() {
   setup();
   const tomorrow = timeUtil.addDays(timeUtil.today(), 1);
-  const fakeNow = timeUtil.dateMinuteToTimestamp(timeUtil.today(), 21 * 60 + 30);
+  const fakeNow = timeUtil.dateMinuteToTimestamp(timeUtil.today(), 21 * 60 + 45);
   Date.now = () => fakeNow;
   const weekend = timeUtil.isWeekend(tomorrow);
   const slotObj = initData.TIME_SLOTS.find(

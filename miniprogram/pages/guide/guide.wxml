@@ -10,7 +10,7 @@
     <view class="card-title card-title--icon">
       <line-icon custom-class="title-icon" name="rules" size="32rpx" />馆内预约须知
     </view>
-    <view class="rule">1. 每日 21:00 前预约当天场次，21:00 后预约次日场次。</view>
+    <view class="rule">1. 每日 21:30 前预约当天场次，21:30 后预约次日场次。</view>
     <view class="rule">2. 预约即预约整个场地，请确保乒乓球和羽毛球人数合理（大于 1 人）；乒乓球场地最大入场 4 人，羽毛球场地最大入场 6 人。</view>
     <view class="rule rule-highlight">3. 开场前 1 小时后无法退场；开场后预约无法退场；开场后超 10 分钟无法退场；开场前预约、于开场时到开场后 10 分钟之间退场者，允许退场并拉黑 7 天。</view>
     <view class="rule">4. 预约者入场时在前台出示「个人二维码」，工作人员扫码后完成签到。</view>

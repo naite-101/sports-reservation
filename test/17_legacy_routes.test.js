@@ -212,21 +212,21 @@ test('存量：venue/list 返回三馆共 32 个场地，闭馆状态正确', as
   assertEqual(gym.courts[0].closed, true, '手动闭馆场地应标记为 closed');
 });
 
-test('存量：slot/list 以 21:00 为界，之前看今天、之后看明天', async () => {
+test('存量：slot/list 以 21:30 为界，之前看今天、之后看明天', async () => {
   seedBase();
   try {
     setNow(TODAY, '10:00');
     const before = await call('slot/list', {}, 'stu_1');
     assertEqual(before.code, 200, '场次列表应成功');
-    assertEqual(before.data.is_today, true, '21 点前应可约当天');
-    assertEqual(before.data.date, TODAY, '21 点前目标日期为今天');
+    assertEqual(before.data.is_today, true, '21:30 前应可约当天');
+    assertEqual(before.data.date, TODAY, '21:30 前目标日期为今天');
     assertEqual(before.data.date_type, 'today', 'date_type 应为 today');
     assert(before.data.slots.length > 0, '应返回可约场次');
 
     setNow(TODAY, '21:30');
     const after = await call('slot/list', {}, 'stu_1');
-    assertEqual(after.data.is_today, false, '21 点后应可约次日');
-    assertEqual(after.data.date, TOMORROW, '21 点后目标日期为明天');
+    assertEqual(after.data.is_today, false, '21:30 后应可约次日');
+    assertEqual(after.data.date, TOMORROW, '21:30 后目标日期为明天');
     // 次日可能是工作日也可能是周末，场次数按当日 day_type 计算（周末 6 场 / 工作日 2 场）
     const dayType = timeUtil.isWeekend(TOMORROW) ? 'weekend' : 'weekday';
     const expectedSlots = initData.TIME_SLOTS.filter(
@@ -578,7 +578,7 @@ test('存量：config/get 返回默认开放时间与全部场次', async () => 
   seedBase();
   const r = await call('config/get');
   assertEqual(r.code, 200, '配置读取应成功');
-  assertEqual(r.data.open_time, config.DEFAULT_OPEN_TIME, '默认开放时间应为 21:00');
+  assertEqual(r.data.open_time, config.DEFAULT_OPEN_TIME, '默认开放时间应为 21:30');
   assertEqual(r.data.slots.length, initData.TIME_SLOTS.length, '应返回全部场次');
 });
 
@@ -737,4 +737,77 @@ test('存量：全路由权限矩阵，匿名/学生越权调用一律 4003', as
     }
   }
   assert(errors.length === 0, '越权未拦截：\n' + errors.join('\n'));
+});
+
+test('存量：init 重跑会把旧默认开放时间 21:00 升级为 21:30', async () => {
+  mock.reset();
+  mock.setOpenId('');
+  // 模拟线上已存在的旧默认配置
+  mock.seed(config.COLLECTION.configs, {
+    _id: 'open_time',
+    key: 'open_time',
+    value: { hour: 21, minute: 0 },
+    update_time: 0,
+  });
+
+  const r = await initData.initAll();
+  const cfg = mock.dump(config.COLLECTION.configs).find((c) => c._id === 'open_time');
+  assertEqual(cfg.value, { hour: 21, minute: 30 }, '旧默认值应升级为 21:30');
+  assert(
+    r.configs.indexOf('open_time(21:00→21:30)') >= 0,
+    '返回值应记录升级动作，实际：' + JSON.stringify(r.configs)
+  );
+
+  // 管理员自定义过的时间不应被覆盖
+  mock.seed(config.COLLECTION.configs, {
+    _id: 'open_time',
+    key: 'open_time',
+    value: { hour: 22, minute: 15 },
+    update_time: 0,
+  });
+  await initData.initAll();
+  const custom = mock.dump(config.COLLECTION.configs).find((c) => c._id === 'open_time');
+  assertEqual(custom.value, { hour: 22, minute: 15 }, '自定义开放时间不应被初始化覆盖');
+});
+
+test('配置容错：open_time 被存成 JSON 字符串时仍按对象解析', async () => {
+  seedBase();
+  // 模拟云开发控制台手工编辑后存成字符串的情况
+  mock.seed(
+    config.COLLECTION.configs,
+    {
+      _id: 'open_time',
+      key: 'open_time',
+      value: '{"hour":21,"minute":30}',
+      update_time: 0,
+    },
+    true
+  );
+
+  const cfg = await call('config/get');
+  assertEqual(cfg.code, 200, '配置读取应成功');
+  assertEqual(typeof cfg.data.open_time, 'object', 'config/get 应返回对象而非字符串');
+  assertEqual(cfg.data.open_time, { hour: 21, minute: 30 }, '应解析出 21:30');
+
+  try {
+    setNow(TODAY, '10:00');
+    const before = await call('slot/list', {}, 'stu_1');
+    assertEqual(before.data.is_today, true, '字符串配置下 10:00 仍应可约今天');
+
+    setNow(TODAY, '19:59');
+    const edge = await call('slot/list', {}, 'stu_1');
+    assertEqual(edge.data.is_today, true, '19:59 仍展示今天');
+
+    setNow(TODAY, '20:00');
+    const shown = await call('slot/list', {}, 'stu_1');
+    assertEqual(shown.data.is_today, false, '20:00 起展示次日');
+    assertEqual(shown.data.bookable, false, '20:00 只可查看，尚不可提交');
+
+    setNow(TODAY, '21:30');
+    const after = await call('slot/list', {}, 'stu_1');
+    assertEqual(after.data.is_today, false, '21:30 仍展示次日');
+    assertEqual(after.data.bookable, true, '21:30 起可提交');
+  } finally {
+    restoreNow();
+  }
 });

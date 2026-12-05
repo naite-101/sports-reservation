@@ -161,7 +161,7 @@ t('批量闭馆：学生与普通管理员被拒，仅超级管理员可用', as
 /* ================= 2. 按日期生效 + 幂等 ================= */
 t('批量闭馆：只锁定所选日期，重复执行跳过不报错', async () => {
   seedBase();
-  setNow(TODAY, '21:20');
+  setNow(TODAY, '21:45');
   mock.setOpenId('sup_1');
 
   const r1 = await call('venue/batch_close', { date: TOMORROW });
@@ -216,14 +216,14 @@ t('批量闭馆：所选日期不可预约，其他日期照常，已约订单�
   const todayBook = await book('stu_A', { date: TODAY, slot_key: '1820_1930', venue_key: 'badminton#1' });
   assert(todayBook && todayBook.res_id, '今日预约应成功');
 
-  // 21:10 起可约明天：占住两片羽毛球场地
-  setNow(TODAY, '21:10');
+  // 21:40 起可约明天：占住两片羽毛球场地
+  setNow(TODAY, '21:40');
   const t1 = await book('stu_A', { date: TOMORROW, slot_key: '1820_1930', venue_key: 'badminton#2' });
   const t2 = await book('stu_A', { date: TOMORROW, slot_key: '1940_2050', venue_key: 'badminton#3' });
   assert(t1.res_id && t2.res_id, '明日预约应成功');
 
   // 超管一键关闭明天
-  setNow(TODAY, '21:20');
+  setNow(TODAY, '21:45');
   mock.setOpenId('sup_1');
   const r = await call('venue/batch_close', { date: TOMORROW });
   assertEqual(r.code, 200);
@@ -270,7 +270,7 @@ t('批量闭馆：所选日期不可预约，其他日期照常，已约订单�
 /* ================= 5. 日志与参数校验 ================= */
 t('批量闭馆：写入操作日志并校验目标日期', async () => {
   seedBase();
-  setNow(TODAY, '21:20');
+  setNow(TODAY, '21:45');
   mock.setOpenId('sup_1');
 
   await call('venue/batch_close', { date: TOMORROW });

@@ -47,7 +47,7 @@ class CheckinService extends BaseService {
   /**
    * 确认签到
    * 默认窗口 = 开始前 15min ~ 结束；
-   * 场地管理后台手动签到（allow_admin_early）时，管理员窗口 = 场次前一晚 21:00 ~ 结束。
+   * 场地管理后台手动签到（allow_admin_early）时，管理员窗口 = 场次前一晚 21:30 ~ 结束。
    * 幂等：_id = res_id
    */
   async checkin(operator, { res_id, slot_key, companions, source, allow_admin_early }) {
@@ -88,7 +88,7 @@ class CheckinService extends BaseService {
     const normalWinStart = timeUtil.dateMinuteToTimestamp(res.date, si.start_min) - config.CHECKIN_BEFORE_MIN * 60 * 1000;
     const endTs = timeUtil.dateMinuteToTimestamp(res.date, si.end_min);
 
-    // 管理员特权：场次前一晚 21:00 起即可签到。
+    // 管理员特权：场次前一晚 21:30 起即可签到。
     // 仅场地管理后台手动签到入口传入 allow_admin_early，扫码确认等入口仍走原窗口。
     const adminEarly = !!(allow_admin_early && operator && Number(operator.role) >= config.ROLE.ADMIN);
     const adminWinStart = timeUtil.dateMinuteToTimestamp(
@@ -99,7 +99,7 @@ class CheckinService extends BaseService {
 
     if (now < winStart || now > endTs) {
       if (adminEarly && now < adminWinStart) {
-        this.AppError('未到管理员签到时间（场次前一晚 21:00 后开放）', appCode.LOGIC);
+        this.AppError('未到管理员签到时间（场次前一晚 ' + timeUtil.minToTime(config.ADMIN_CHECKIN_PREV_MIN) + ' 后开放）', appCode.LOGIC);
       }
       this.AppError('不在签到时间窗口（场次开始前 15 分钟至结束）', appCode.LOGIC);
     }

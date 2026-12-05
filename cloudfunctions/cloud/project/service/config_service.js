@@ -22,7 +22,9 @@ class ConfigService extends BaseService {
     const keys = ['open_time', 'activity_pic', 'subscribe_tpl'];
     for (const k of keys) {
       const cfg = await ConfigModel.getOne(k);
-      result[k] = cfg ? cfg.value : (k === 'open_time' ? config.DEFAULT_OPEN_TIME : '');
+      result[k] = cfg
+        ? (k === 'open_time' ? config.normalizeOpenTime(cfg.value) : cfg.value)
+        : (k === 'open_time' ? config.DEFAULT_OPEN_TIME : '');
     }
     const slots = await TimeSlotModel.getAll({}, '*', { sort: 'asc' });
     result.slots = slots;
